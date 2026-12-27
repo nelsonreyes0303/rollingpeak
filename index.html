@@ -167,6 +167,7 @@ window.addEventListener("error",function(e){
   .court.live{box-shadow:inset 0 0 0 2px rgba(143,191,110,.38)}
   .chead{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
   .chead b{font-size:1rem}
+  .chead[draggable]{cursor:grab;flex-wrap:wrap}
   .badge{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
   .badge.live{background:#123024;color:#9fd07d} .badge.open{background:#2a2f36;color:var(--muted)}
   .badge.dupr{background:var(--int);color:#111}
@@ -953,7 +954,6 @@ window.addEventListener("error",function(e){
     <button type="button" class="navlink" id="navHistoryBtn">History</button>
     <span class="admin-badge">Admin</span>
     <button type="button" class="btn-ghost btn-sm" id="navAdminBtn" title="Login as admin">Admin login</button>
-    <button type="button" class="btn-ghost btn-sm admin-only" id="tierToggle" title="Show or hide player categories everywhere in open play">Hide categories</button>
     <button type="button" class="btn-ghost btn-sm admin-only" id="adminLockBtn" title="Lock admin on this device">Log out</button>
   </div>
   <div class="stat"><b id="stRoster">0</b><span>Roster</span></div>
@@ -972,11 +972,6 @@ window.addEventListener("error",function(e){
       <span id="opStatus" class="hint" style="font-weight:700"></span>
       <button class="btn btn-sm admin-only" id="addCourt">+ Court</button>
       <button class="btn-ghost btn-sm admin-only" id="undoBtn" title="Undo the last action — shuffle, drag, start, or game">↶ Undo</button>
-      <button class="btn-ghost btn-sm admin-only" id="resetAllBtn">Reset all</button>
-      <button class="btn-ghost btn-sm admin-only" id="skipTimeBtn" title="For testing: make 2 minutes pass at once — wait times, rest, check-in times and court timers all move forward. Not for a real open play.">⏩ +2 min</button>
-      <button class="btn-ghost btn-sm admin-only" id="auditBtn" title="Download a log of every action — send it over if something looks wrong">🧾 Audit</button>
-      <button class="btn-ghost btn-sm admin-only" data-backup title="Download everything — roster, open play history, photos — as one file">💾 Backup</button>
-      <label class="btn-ghost btn-sm admin-only" title="Load a backup file made on another device" style="cursor:pointer;font-weight:700;display:inline-flex;align-items:center">📥 Import<input type="file" accept="application/json,.json" data-restore style="display:none"></label>
     </div>
     <div class="courts" id="courts"></div>
   </div>
@@ -1290,7 +1285,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-27d";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-27e";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1499,8 +1494,8 @@ function applyLive(j, msg){
   state=migrate(state); ensureCourts();
   live.version=j.version; live.json=liveJson();
   if(!tvMode){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(_){} }   // a TV window never overwrites the admin's saved copy
-  selSwap=null; selPair=null;
-  render(); syncAdminUI(); syncTierToggle();
+  selSwap=null; selPair=null; selMove=null;
+  render(); syncAdminUI();
   const sel=$("sortSel"); if(sel) sel.value=state.sort;
   const sm=$("setupModal"); if(sm&&!sm.classList.contains("hidden")) renderSetup();
   const land=$("landing"); if(land&&!land.classList.contains("hidden")) showLanding();
@@ -1743,19 +1738,20 @@ function migrate(s){ if(!s)return null; if(!Array.isArray(s.queue))s.queue=[];
     if(!live && (s.queue||[]).length){ s.queue=[]; s.qlocked=[]; s.frontPinned=[]; } }
   Object.values(s.players||{}).forEach(p=>{ if(p.qkey===undefined)p.qkey=Math.random(); if(p.level==='intermediate')p.level='lowint'; }); // intermediate renamed to low intermediate
   if(!s.mixDefaulted){ Object.values(s.players||{}).forEach(p=>p.openMix=true); s.mixDefaulted=true; }  // one-time: everyone may mix by default
-  s.challenge=false; s.strictFair=false;   // their buttons were removed, so neither may be left switched on
+  s.challenge=false; s.strictFair=false; s.hideTiers=false;   // their buttons were removed, so none may be left switched on
   (s.history||[]).forEach(h=>{ if(!Array.isArray(h.photos)) h.photos=[]; });
   return s; }
 function ensureCourts(){ if(!state.courts.length){ addCourt(); addCourt(); addCourt(); } }
 function load(){ try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null} }
 function save(){ try{ auditSnapshot(); }catch(e){ console.warn(e); } localStorage.setItem(KEY,JSON.stringify(state)); try{ historySync(); }catch(e){ console.warn(e); } try{ liveSync(); }catch(e){ console.warn(e); } }
 function commit(){
-  selSwap=null; selPair=null; try{ pinFront(); }catch(e){} save(); render();
+  selSwap=null; selPair=null; selMove=null; try{ pinFront(); }catch(e){} save(); render();
   const sp=$("sessionPage");
   if(sp && !sp.classList.contains("hidden") && String(viewingSessionId)==="live")
     renderSessionPage("live");
 }
 let selSwap=null;   // currently-picked player for a manual teammate swap
+let selMove=null;   // court whose whole game is being moved (tap Move, then the court it belongs on)
 let restWake=0;      // when a player just off court in the next groups has rested (set by renderQueue, read by the tick)
 let selPair=null;   // currently-picked player for a fixed-pair link
 let rosterSearch=""; // roster search filter
@@ -2615,7 +2611,7 @@ function finishGame(c,winTeam,score){
   c.seats=[null,null,null,null]; c.started=null; c.dupr=false;
   commit(); toast(together?"They'll play again together on their next turn":"Game recorded — court cleared");
 }
-/* Testing aid: make TEST_SKIP_MIN minutes pass at once. Every clock the queue reads (wait times, check-in times,
+/* Testing aid, used by dev/queue-check.js (it has no button): make TEST_SKIP_MIN minutes pass at once. Every clock the queue reads (wait times, check-in times,
    when each game ended, court timers, the open play's start) moves back by that much, so waits grow, the rest
    rule runs out and court timers advance exactly as if the time had gone by. The game log's times move with it. */
 const TEST_SKIP_MIN=2;
@@ -2636,41 +2632,6 @@ function toggleAgain(c){ c.again=!c.again; audit("playAgain", cname(c)+": "+(c.a
 /* A DUPR game is marked per court, off by default, and the mark lasts for that one game only: it goes
    with the game into the log, where Reclub entry can find it, and the court comes back unmarked. */
 function toggleDupr(c){ if(!isAdmin()){ toast("Admin only"); return; } c.dupr=!c.dupr; audit("duprGame", cname(c)+": "+(c.dupr?"ON":"off")); commit(); }
-function resetSession(){
-  if(!confirm("Clear the roster, queue, scores and courts?\n\nOpen play keeps running but its timer restarts from zero. Saved history is kept."))return;
-  const keepHist=(state.history||[]).slice();
-  const keepAudit=(state.audit||[]).slice();
-  const keepSession=state.session&&state.session.active
-    ? {active:true,startedAt:Date.now(),name:state.session.name,id:state.session.id,upId:state.session.upId}
-    : {active:false,startedAt:null};
-  const keepTheme=state.theme||"dark";
-  const keepSort=ROSTER_SORTS.includes(state.sort)?state.sort:"name";
-  const keepChallenge=!!state.challenge;
-  const keepStrict=!!state.strictFair;
-  const keepHideTiers=!!state.hideTiers;
-  const keepSec=state.secOpen||{};
-  const keepLayout=state.layout&&typeof state.layout==="object"?{...state.layout}:{};
-  state=fresh();
-  ensureCourts();
-  state.history=keepHist;
-  state.audit=keepAudit;
-  state.session=keepSession;
-  state.theme=keepTheme;
-  state.sort=keepSort;
-  state.challenge=keepChallenge;
-  state.strictFair=keepStrict;
-  state.hideTiers=keepHideTiers;
-  state.secOpen=keepSec;
-  state.layout=keepLayout;
-  audit("resetAll","roster/queue/scores cleared · open play "+(keepSession.active?"kept running, timer restarted":"inactive")+" · history kept");
-  commit();
-  hideLanding();
-  applyTheme();
-  applyLayout();
-  const sel=$("sortSel"); if(sel) sel.value=state.sort;
-  syncTierToggle();
-  toast(keepSession.active?"Reset — open play running, timer restarted":"Reset — your saved history was kept");
-}
 
 /* ---------- open play sessions & history ---------- */
 function fmtDur(ms){ const m=Math.max(0,Math.round(ms/60000)); return m<60 ? m+" min" : Math.floor(m/60)+"h "+(m%60)+"m"; }
@@ -2978,7 +2939,7 @@ async function downloadAudit(sid, label, range){
   document.body.appendChild(dl); dl.click(); dl.remove(); URL.revokeObjectURL(url);
   toast(entries.length+" actions exported from "+from);
 }
-function exportAudit(){                              // the toolbar button: tonight's open play, or everything on this device
+function exportAudit(){                              // the live open play page: tonight's open play, or everything on this device
   const on=state.session&&state.session.active;
   downloadAudit(on?state.session.id:null, on?(state.session.name||"open-play"):null);
 }
@@ -3803,12 +3764,25 @@ function handleSwap(slot){
   doSwap(selSwap,slot); selSwap=null; commit();
 }
 
+/* The four went to the wrong court: move the whole game. Everything about the game goes along (teams, running clock,
+   Play again, DUPR); the courts keep their names. If the other court has a game too, the two trade places. */
+function moveGame(fromId,toId){
+  const a=courtById(fromId), b=courtById(toId);
+  if(!a||!b||a===b||!a.seats.every(x=>x)){ selMove=null; render(); return; }
+  const trade=b.seats.every(x=>x), game=c=>({seats:c.seats,started:c.started,again:!!c.again,dupr:!!c.dupr}), ga=game(a), gb=game(b);
+  pushUndo();
+  audit("moveGame", cname(a)+(trade?" <-> ":" -> ")+cname(b)+": "+ga.seats.map(nmsafe).join(", ")+(trade?" <-> "+gb.seats.map(nmsafe).join(", "):""));
+  Object.assign(a,gb); Object.assign(b,ga);
+  commit(); toast(trade ? cname(a)+" and "+cname(b)+" traded games" : "Game moved to "+cname(b));
+}
+function pickMove(id){ selMove=selMove===id?null:id; selSwap=null; if(selMove) toast("Now tap the court this game belongs on"); render(); }
+
 /* ---------- render ---------- */
 function renderCourts(){
   const gq=queueGroups(); const preview=gq.groups.slice(); const strandable=gq.leftovers.length>=4;  // stranded players who can't form a tier-legal group
   $("courts").innerHTML=state.courts.map((c,idx)=>{
-    const active=c.seats.every(x=>x);
-    let head=`<div class="chead"><b class="cname"${isAdmin()?` data-cname="${c.id}" title="Click to rename"`:""}>${esc(c.name||('Court '+(idx+1)))}</b>`;
+    const active=c.seats.every(x=>x), canMove=active && isAdmin() && state.courts.length>1;
+    let head=`<div class="chead"${canMove?` draggable="true" data-gamedrag="${c.id}" title="Drag this bar onto another court to move the whole game"`:""}><b class="cname"${isAdmin()?` data-cname="${c.id}" title="Click to rename"`:""}>${esc(c.name||('Court '+(idx+1)))}</b>`;
     if(active && showCats()){ const set=[...new Set(c.seats.map(id=>P(id).level))]; const lab=seatsLabel(c.seats);
       const bc=set.length>1?'mix':lvlCls(set[0]);
       head+=isBridge(c.seats) ? `<span class="badge ${bc}" title="Mixed levels, teams kept even: High Int + Novice on each side, or Novice + High Int against two Low Ints after a ${BRIDGE_WAIT_MIN}-minute wait — only when no game of neighbouring levels could be made">⏳ ${lab}</span>` : `<span class="badge ${bc}">${lab}</span>`; }
@@ -3816,13 +3790,16 @@ function renderCourts(){
     else head+=`<span class="badge open">Open</span>`;
     if(active && c.dupr) head+=`<span class="badge dupr" title="DUPR game — the score is required and the game is tagged for Reclub">DUPR</span>`;
     const t=active&&c.started;
-    head+=`<span class="timer ${t?'':'off'}" data-timer="${t?c.started:''}">${t?fmt(Date.now()-c.started):'—:—'}</span></div>`;
+    head+=`<span class="timer ${t?'':'off'}" data-timer="${t?c.started:''}">${t?fmt(Date.now()-c.started):'—:—'}</span>`;
+    if(selMove && selMove!==c.id && isAdmin()) head+=`<button class="btn-accent btn-sm" data-moveto="${c.id}">${active?'⇄ Trade games':'Move here'}</button>`;
+    else if(canMove) head+=`<button class="btn-ghost btn-sm ${selMove===c.id?'on':''}" data-movegame="${c.id}" title="Wrong court? Move all 4 players: tap here, then the right court, or drag this bar onto it">${selMove===c.id?'Cancel move':'⠿ Move'}</button>`;
+    head+=`</div>`;
     let body;
     if(active){
       const st=i=>{const sw=selSwap&&selSwap.type==='court'&&selSwap.courtId===c.id&&selSwap.seat===i;
         return `<div class="player${sw?' selsw':''}" ${isAdmin()?'draggable="true" data-swap="court:'+c.id+':'+i+'"':''}><span class="pip"></span>${esc(nm(c.seats[i]))}<span style="margin-left:auto"></span>${chip(c.seats[i])}</div>`;};
       const winUI=isAdmin()
-        ? `<div class="winprompt"><p>Tap the winning team to end the game. Tip: tap any two players to swap teammates.</p>
+        ? `<div class="winprompt"><p>Tap the winning team to end the game. Tip: tap any two players to swap them. Wrong court? Drag the court’s top bar onto the right one.</p>
           <div class="winrow">
             <button class="winpick" data-win="${c.id}:A">🏆 ${esc(nm(c.seats[0]))} &amp; ${esc(nm(c.seats[1]))}</button>
             <button class="winpick" data-win="${c.id}:B">🏆 ${esc(nm(c.seats[2]))} &amp; ${esc(nm(c.seats[3]))}</button>
@@ -3840,7 +3817,7 @@ function renderCourts(){
       body=`<div class="cidle">${inner}</div>
         <div class="cfoot">${isAdmin()?`<button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button>`:""}</div>`;
     }
-    return `<div class="court ${active?'live':''}">${head}${body}</div>`;
+    return `<div class="court ${active?'live':''}" data-court="${c.id}">${head}${body}</div>`;
   }).join("");
 }
 function qrow(id,num,wait){ const sw=selSwap&&selSwap.type==='queue'&&selSwap.id===id;
@@ -4290,9 +4267,6 @@ setInterval(()=>{
 $("addBtn").addEventListener("click",()=>{ if(!isAdmin()) return; const i=$("nameInput");addPlayers(i.value);i.value="";i.focus();});
 $("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){$("addBtn").click();}});
 $("addCourt").addEventListener("click",()=>{ if(!isAdmin()) return; addCourt(); });
-$("resetAllBtn").addEventListener("click",()=>{ if(!isAdmin()) return; resetSession(); });
-$("auditBtn").addEventListener("click",()=>{ if(!isAdmin()) return; exportAudit(); });
-$("skipTimeBtn").addEventListener("click",skipTime);
 $("undoBtn").addEventListener("click",()=>{ if(!isAdmin()) return; undo(); });
 const SIDE_SECS=["rosterSec","logSec"];
 state.secOpen=state.secOpen||{};
@@ -4422,12 +4396,6 @@ document.body.addEventListener("change",e=>{
 });
 $("sortSel").addEventListener("change",e=>{state.sort=e.target.value;save();renderRoster();});
 if($("checkOutAllBtn")) $("checkOutAllBtn").addEventListener("click",()=>{ if(!isAdmin()){ toast("Admin only"); return; } checkOutAll(); });
-if($("tierToggle")) $("tierToggle").addEventListener("click",()=>{
-  if(!isAdmin()) return;
-  state.hideTiers=!state.hideTiers; save(); render(); syncTierToggle();
-});
-function syncTierToggle(){ const b=$("tierToggle"); if(b) b.textContent=state.hideTiers?"Show categories":"Hide categories"; }
-syncTierToggle();
 $("rSearch").addEventListener("input",e=>{rosterSearch=e.target.value.trim().toLowerCase();renderRoster();});
 document.body.addEventListener("input",e=>{ const t=e.target.closest("[data-logfilter]"); if(t) filterLogRows(t); const f=e.target.closest("[data-qfind]"); if(f) lvFind(f); });
 // a pasted or typed RSVP link fills the rest of the form
@@ -4446,7 +4414,7 @@ document.body.addEventListener("keydown",e=>{
 });
 
 document.body.addEventListener("click",e=>{
-  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-again],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-spick],[data-sdrop]");
+  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-again],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-movegame],[data-moveto],[data-spick],[data-sdrop]");
   if(!t)return;
   if(t.dataset.csv){exportSession(t.dataset.csv);return;}
   if(t.dataset.phist){openPlayerHistory(t.dataset.phist);return;}
@@ -4454,6 +4422,8 @@ document.body.addEventListener("click",e=>{
   if(!isAdmin()){ toast("Admin only — use Admin login"); return; }
   if(t.dataset.sdrop){setupToggle(t.dataset.sdrop);return;}
   if(t.dataset.spick){setupToggle(t.dataset.spick);return;}
+  if(t.dataset.movegame){pickMove(t.dataset.movegame);return;}
+  if(t.dataset.moveto){moveGame(selMove,t.dataset.moveto);return;}
   if(t.dataset.cancelset){cancelSetup(t.dataset.cancelset);return;}
   if(t.dataset.glock){toggleGroupLock(t.dataset.glock.split(','));return;}
   if(t.dataset.delhist){e.preventDefault();e.stopPropagation();deleteHistory(t.dataset.delhist);return;}
@@ -4775,16 +4745,27 @@ window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) en
 
 /* ---------- drag & drop to swap ---------- */
 let dragSrc=null;
-document.addEventListener("dragstart",e=>{ const el=e.target.closest("[data-swap]"); if(!el||!isAdmin())return; dragSrc=el.dataset.swap; selSwap=null; try{e.dataTransfer.setData("text/plain",dragSrc);e.dataTransfer.effectAllowed="move";}catch(_){} el.classList.add("dragging"); });
-document.addEventListener("dragend",e=>{ document.querySelectorAll(".dragging,.dragover").forEach(x=>x.classList.remove("dragging","dragover")); dragSrc=null; });
-document.addEventListener("dragover",e=>{ const el=e.target.closest("[data-swap]"); if(el&&dragSrc&&isAdmin()){ e.preventDefault(); e.dataTransfer.dropEffect="move"; } });
-document.addEventListener("dragenter",e=>{ const el=e.target.closest("[data-swap]"); if(el&&dragSrc&&isAdmin()&&el.dataset.swap!==dragSrc) el.classList.add("dragover"); });
-document.addEventListener("dragleave",e=>{ const el=e.target.closest("[data-swap]"); if(el) el.classList.remove("dragover"); });
-document.addEventListener("drop",e=>{ const el=e.target.closest("[data-swap]"); e.preventDefault();
-  if(!isAdmin()){ dragSrc=null; return; }
-  const src=dragSrc||(e.dataTransfer&&e.dataTransfer.getData("text/plain"));
-  if(el&&src&&el.dataset.swap!==src){ doSwap(parseSlot(src),parseSlot(el.dataset.swap)); selSwap=null; commit(); }
-  document.querySelectorAll(".dragging,.dragover").forEach(x=>x.classList.remove("dragging","dragover")); dragSrc=null; });
+/* A player is dropped on a player; a whole game, picked up by its court's top bar, is dropped anywhere on another court. */
+function dropSpot(e){
+  if(!dragSrc||!isAdmin()) return null;
+  if(!dragSrc.startsWith("game:")) return e.target.closest("[data-swap]");
+  const el=e.target.closest(".court[data-court]"); return el && el.dataset.court!==dragSrc.slice(5) ? el : null;
+}
+function dragClear(){ document.querySelectorAll(".dragging,.dragover").forEach(x=>x.classList.remove("dragging","dragover")); dragSrc=null; }
+document.addEventListener("dragstart",e=>{ if(!isAdmin()||!e.target.closest) return;
+  const el=e.target.closest("[data-swap]"), bar=el?null:e.target.closest("[data-gamedrag]"); if(!el&&!bar) return;
+  dragSrc=el?el.dataset.swap:"game:"+bar.dataset.gamedrag; selSwap=null; selMove=null;
+  try{e.dataTransfer.setData("text/plain",dragSrc);e.dataTransfer.effectAllowed="move";}catch(_){}
+  (el||bar.closest(".court")).classList.add("dragging"); });
+document.addEventListener("dragend",dragClear);
+document.addEventListener("dragover",e=>{ if(dropSpot(e)){ e.preventDefault(); e.dataTransfer.dropEffect="move"; } });
+document.addEventListener("dragenter",e=>{ const el=dropSpot(e); if(el&&el.dataset.swap!==dragSrc) el.classList.add("dragover"); });
+document.addEventListener("dragleave",e=>{ const el=dropSpot(e); if(el&&!el.contains(e.relatedTarget)) el.classList.remove("dragover"); });   // still inside the same court or row: keep the outline
+document.addEventListener("drop",e=>{ e.preventDefault();
+  const el=dropSpot(e), src=dragSrc; dragClear();
+  if(!el||!src) return;
+  if(src.startsWith("game:")) moveGame(src.slice(5), el.dataset.court);
+  else if(el.dataset.swap!==src){ doSwap(parseSlot(src),parseSlot(el.dataset.swap)); selSwap=null; commit(); } });
 
 ensureCourts();
 if(state.sort==="bench") state.sort="nolevel";                 // the old Bench filter: same people, now a sort

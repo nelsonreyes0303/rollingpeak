@@ -443,3 +443,28 @@ window.__qcOldSave=function(){
     ok(gold===2, "only Next up and Group 2 are drawn locked in the queue (got "+gold+")");
   });
 };
+/* A game started on the wrong court moves as a whole: teams, clock and marks go along, the queue is not touched, a
+   court that already has a game trades with it, and Undo puts both back. */
+window.__qcMove=function(){
+  return qcScene((add,T)=>{
+    state.courts=[1,2,3].map(i=>({id:"c"+i,name:"Name"+i,seats:[null,null,null,null],started:null}));
+    for(let i=1;i<=8;i++) add("C"+i,"L");
+    for(let i=1;i<=8;i++) add("W"+i,"L");
+    state.courts[0].seats=["C1","C2","C3","C4"]; state.courts[0].started=T.now-5*60000; state.courts[0].dupr=true;
+    state.courts[1].seats=["C5","C6","C7","C8"]; state.courts[1].started=T.now-9*60000; state.courts[1].again=true;
+    state.queue=[]; for(let i=1;i<=8;i++) state.queue.push("W"+i);
+    state.session={active:true,startedAt:T.now-10*60000,name:"move",id:T.now};
+  },(ok,T)=>{
+    const [a,b,c]=state.courts, s=x=>x.seats.join(), q=()=>JSON.stringify([state.queue,state.frontPinned]), line=q(), t1=a.started, t2=b.started;
+    moveGame("c1","c3");
+    ok(s(c)==="C1,C2,C3,C4" && c.started===t1 && c.dupr, "moved to the open court: same teams, clock and DUPR mark");
+    ok(a.seats.every(x=>!x) && !a.started && !a.dupr && a.name==="Name1" && c.name==="Name3", "the first court is open again and both keep their names");
+    ok(q()===line, "the queue and the held groups did not change");
+    moveGame("c3","c2");
+    ok(s(b)==="C1,C2,C3,C4" && b.started===t1 && b.dupr && !b.again && s(c)==="C5,C6,C7,C8" && c.started===t2 && c.again && !c.dupr, "onto a court with a game: the two trade places, clocks and marks included");
+    undo(); undo();
+    ok(s(state.courts[0])==="C1,C2,C3,C4" && s(state.courts[1])==="C5,C6,C7,C8" && state.courts[2].seats.every(x=>!x), "Undo twice puts everyone back");
+    moveGame("c3","c1");
+    ok(s(state.courts[0])==="C1,C2,C3,C4", "an open court has nothing to move");
+  });
+};
