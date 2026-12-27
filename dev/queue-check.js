@@ -422,3 +422,24 @@ window.__qcBench=function(){
     ok(P("W3").checkedInAt===T.now && P("W3").waitSince===T.now, "a check-out and a new check-in start both clocks afresh");
   });
 };
+/* Dec 16: a night saved by the version that fixed one fewer than the courts carried three fixed groups on four
+   courts. The queue only held two, but Group 3 was still drawn gold, as if locked. */
+window.__qcOldSave=function(){
+  return qcScene((add,T)=>{
+    state.courts=[1,2,3,4].map(i=>({id:"c"+i,seats:[null,null,null,null],started:T.now-5*60000}));
+    for(let i=1;i<=16;i++) add("C"+i,"L");
+    for(let i=1;i<=16;i++) add("W"+i,"L");
+    state.courts.forEach((c,k)=>{ c.seats=["C"+(4*k+1),"C"+(4*k+2),"C"+(4*k+3),"C"+(4*k+4)]; });
+    state.queue=[]; for(let i=1;i<=16;i++) state.queue.push("W"+i);
+    state.session={active:true,startedAt:T.now-30*60000,name:"old save",id:T.now};
+  },(ok,T)=>{
+    const gs=()=>queueGroups().groups;
+    state.frontPinned=gs().slice(0,3).map(g=>g.slice());              // what the older version saved
+    ok(state.frontPinned.length===3 && gs().length>=3, "set-up: three fixed groups saved on four courts");
+    ok(isFixed(gs()[0]) && isFixed(gs()[1]), "Next up and Group 2 still count as fixed");
+    ok(!isFixed(gs()[2]), "Group 3 does not count as fixed, though it is in the saved list");
+    renderQueue();
+    const gold=[...document.querySelectorAll("#queue .qgroup.lockedg")].length;
+    ok(gold===2, "only Next up and Group 2 are drawn locked in the queue (got "+gold+")");
+  });
+};
