@@ -248,6 +248,14 @@ window.addEventListener("error",function(e){
   .qwait::before{content:"⏳ "}
   .qwait.long{color:var(--win)}
   /* longest-waiting strip (top 3) */
+  /* games the admin set up that have not started yet */
+  .setgames{padding:9px 9px 0;display:grid;gap:6px}
+  .setgames[hidden]{display:none}
+  .setgames .qtoph{padding-bottom:0}
+  .setgame{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--accent);background:rgba(208,151,106,.10)}
+  .setgame-b{flex:1;min-width:0}
+  .setgame-n{font-size:.88rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+  .setgame .btn-sm{flex:none}
   .qtop{padding:9px 9px 0}
   .qtop[hidden]{display:none}
   .qtoph{font-size:.6rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:0 2px 6px}
@@ -326,7 +334,7 @@ window.addEventListener("error",function(e){
   .rx:hover{color:var(--danger);background:#2a1a1a}
 
   /* lower grid: queue + leaderboard side by side, both compact */
-  .lowgrid{display:grid;gap:22px;grid-template-columns:1fr;--queue-w:300px}
+  .lowgrid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);--queue-w:300px}
   @media(min-width:1080px){
     .lowgrid{grid-template-columns:var(--queue-w) 10px minmax(0,1fr);gap:0;align-items:stretch}
     .lowgrid > .split-v{display:block;position:relative;width:10px;align-self:stretch;min-height:120px}
@@ -357,6 +365,7 @@ window.addEventListener("error",function(e){
   .ci-ok{color:var(--int);font-weight:700}
   .lb tr.ci-behind td{background:rgba(242,112,112,.1)}
   .lb td.ci-flag{color:var(--danger);font-weight:800;font-size:.72rem;text-align:left;white-space:nowrap}
+  .ci-bench{color:var(--muted);font-weight:600} .ci-behind .ci-bench::before{content:" · "}
   .lb td.ci-time{font-variant-numeric:tabular-nums;white-space:nowrap}
   .lb td.edit{cursor:pointer} .lb td.edit:hover{background:var(--line);border-radius:6px}
 
@@ -1008,13 +1017,14 @@ window.addEventListener("error",function(e){
   <div class="main-bottom lowgrid">
     <div class="card queue-pane">
       <div class="qhead"><b>Queue</b><div style="display:flex;align-items:center;gap:8px"><span class="count" id="qCount">0 waiting</span><button class="btn-ghost btn-sm admin-only" id="setupBtn" title="Pick 4 players to play together">🎯 Set up game</button></div></div>
+      <div class="setgames admin-only" id="setGames" hidden></div>
       <div class="qtop" id="qTop" hidden></div>
       <div class="qlist" id="queue"></div>
     </div>
     <button type="button" class="split split-v" id="queueSplit" aria-label="Resize queue panel" title="Drag to resize · double-click to reset"></button>
     <div class="card board-pane">
       <h2>🏆 Leaderboard <span class="hint" id="boardTotal" style="margin-left:auto;font-weight:500"></span><button type="button" class="btn-ghost btn-sm" id="ciBoardBtn" title="Players in check-in order with their games — earlier arrivals should never have fewer">🕒 Check-in board</button></h2>
-      <div id="board" style="padding:4px 6px"></div>
+      <div id="board" style="padding:4px 6px;overflow-x:auto"></div>
     </div>
   </div>
 </div>
@@ -1278,7 +1288,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-03a";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-27c";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -2409,6 +2419,7 @@ function addPlayers(text){
 /* ---------- check-in ----------
    A category says how someone plays; checking in says they are here tonight. Only a player with both is in
    the queue, so tiers can be set days ahead (from the RSVP list, say) without putting anyone in line.
+   Bench is a break: they leave the line but keep their category, arrival time and wait, and Check in brings them back.
    Ending the night checks everyone out. */
 function inPlay(id){ const p=P(id); return !!(p && p.level && p.in); }
 /* Put a checked-in player with a category into the line, with the late-joiner baseline. */
@@ -2430,7 +2441,7 @@ function checkOutAll(){
   const playing=ids.filter(onCourt).length;
   if(!confirm("Check out all "+ids.length+" players?\n\nThe queue empties and you check people in again as they arrive."+(playing?" The "+playing+" on court finish their game first.":"")))return;
   pushUndo();
-  ids.forEach(id=>{ const p=P(id); p.in=false; p.grp=null; p.partner=null; });
+  ids.forEach(id=>{ const p=P(id); p.in=false; p.benched=false; p.grp=null; p.partner=null; });
   state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
   audit("checkOutAll", ids.length+" checked out");
   commit(); toast(ids.length+" checked out — the queue is empty");
@@ -2438,31 +2449,39 @@ function checkOutAll(){
 function checkIn(id){
   const p=P(id); if(!p||p.in) return;
   if(!p.level){ toast(p.name+" needs a category before check-in"); return; }   // no tier, no place in the line
-  p.in=true; p.checkedInAt=p.waitSince=Date.now();   // the wait starts when they arrive, not when the night did
-  audit("checkIn", nmsafe(id));
+  const back=!!(p.benched && p.checkedInAt);          // off the bench: they arrived earlier, so both clocks carry on
+  p.benchMs=back ? benchTime(p) : 0;                  // time sat out so far, for the check-in board
+  p.in=true; p.benched=false; p.benchedAt=null;
+  if(!back) p.checkedInAt=p.waitSince=Date.now();    // the wait starts when they arrive, not when the night did
+  audit("checkIn", nmsafe(id)+(back?" (back from the bench)":""));
   joinQueue(id);
   commit();
   toast(p.name+" checked in — in the queue");
 }
-function checkOut(id){
+/* How long a player has sat out tonight by choice, the break they are on now included. */
+function benchTime(p){ return (p.benchMs||0)+(p.benched&&p.benchedAt?Math.max(0,Date.now()-p.benchedAt):0); }
+function benchPlayer(id){
+  const p=P(id); if(!p||p.benched) return;
+  if(!p.in){ toast(p.name+" isn't checked in"); return; }
+  checkOut(id, true);
+}
+function checkOut(id, bench){
   const p=P(id); if(!p||!p.in) return;
-  const playing=onCourt(id);
-  p.in=false;
+  const playing=onCourt(id), did=bench?" benched":" checked out";
+  p.in=false; p.benched=!!bench; p.benchedAt=bench?Date.now():null;
   freeGroupOf(id); pairOff(id);           // leaving breaks their pair so the partner isn't stuck waiting
   state.qlocked=(state.qlocked||[]).filter(x=>x!==id);
   if(!playing) dequeueId(id);             // mid-game they finish first and simply don't come back to the line
-  audit("checkOut", nmsafe(id)+(playing?" (on court — off after this game)":""));
+  audit(bench?"bench":"checkOut", nmsafe(id)+(playing?" (on court — off after this game)":""));
   commit();
-  toast(p.name+(playing?" checked out — they come off after this game":" checked out"));
+  toast(p.name+did+(playing?" — they come off after this game":bench?" — check them in to bring them back":""));
 }
 function setLevel(id,level){
-  audit("setLevel", nmsafe(id)+" -> "+(level||"Bench")+(onCourt(id)?" (on court)":""));
+  audit("setLevel", nmsafe(id)+" -> "+level+(onCourt(id)?" (on court)":""));
   freeGroupOf(id);
-  if(!level) pairOff(id);                 // benching a player breaks their pair so the partner isn't stuck waiting
   P(id).level=level;
   if(onCourt(id)){ commit(); return; }    // mid-game: just record the new tier; it applies when they return to the queue
-  if(!level) dequeueId(id);
-  else if(P(id).in) joinQueue(id);        // a category alone is not a way in: only a checked-in player joins the line
+  if(P(id).in) joinQueue(id);        // a category alone is not a way in: only a checked-in player joins the line
   commit();
 }
 async function renamePlayer(id){ const p=P(id); if(!p)return; const nn=await askText({title:"Rename player",label:"Player name",value:p.name,ok:"Save name"}); if(nn===null)return; const t=nn.trim(); if(!t)return; audit("renamePlayer", p.name+" -> "+t); p.name=t; commit(); }
@@ -2600,7 +2619,7 @@ function skipTime(){
   if(!(state.session&&state.session.active)){ toast("Start an open play first"); return; }
   const ms=TEST_SKIP_MIN*60000;
   pushUndo();
-  Object.values(state.players).forEach(p=>{ if(p.waitSince) p.waitSince-=ms; if(p.checkedInAt) p.checkedInAt-=ms; });
+  Object.values(state.players).forEach(p=>{ if(p.waitSince) p.waitSince-=ms; if(p.checkedInAt) p.checkedInAt-=ms; if(p.benchedAt) p.benchedAt-=ms; });
   state.courts.forEach(c=>{ if(c.started) c.started-=ms; });
   (state.log||[]).forEach(g=>{ if(g.t) g.t-=ms; });
   if(state.session.startedAt) state.session.startedAt-=ms;
@@ -2735,7 +2754,7 @@ async function startOP(opts){
   if(name===null) return;
   name=name.trim()||def;
   const now=Date.now();
-  Object.values(state.players).forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.grp=null;p.pg=0;p.partner=null;p.waitSince=now;p.checkedInAt=p.in?now:null; });
+  Object.values(state.players).forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.grp=null;p.pg=0;p.partner=null;p.waitSince=now;p.checkedInAt=p.in?now:null;p.benched=false;p.benchedAt=null;p.benchMs=0; });
   state.games=0; state.log=[];
   state.courts.forEach(c=>{ c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false; });
   state.queue=Object.keys(state.players).filter(inPlay);              // fresh line-up of the checked-in, in the order players were added
@@ -2840,22 +2859,23 @@ async function endOP(){
   if(!(await requireAdmin())) return;
   if(!state.session.active){ toast("No open play in progress"); return; }
   const sid=state.session.id||Date.now();
-  const checkins=Object.values(state.players).filter(p=>p.checkedInAt&&(p.in||p.games>0)).map(p=>({id:p.id,name:p.name,at:p.checkedInAt}));   // for the check-in board in history
+  const checkins=Object.values(state.players).filter(p=>p.checkedInAt&&(p.in||p.benched||p.games>0)).map(p=>({id:p.id,name:p.name,at:p.checkedInAt,benched:!!p.benched,benchMs:benchTime(p)}));   // for the check-in board in history
   state.history.unshift({ id:sid, name:state.session.name||"", startedAt:state.session.startedAt, endedAt:Date.now(), games:state.games, players:standings(), log:(state.log||[]).slice(), checkins, photos:[] });
   state.session={active:false,startedAt:null};
-  Object.values(state.players).forEach(p=>{ p.in=false; });            // the night is over: everyone is checked out
+  Object.values(state.players).forEach(p=>{ p.in=false; p.benched=false; });   // the night is over: everyone is checked out
   state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
   audit("endOpenPlay", state.history[0]?state.history[0].name+" · "+state.history[0].games+" games":"", sid);
   commit(); openSessionPage(sid); openPodium(sid); toast("Open play ended — saved to history");
 }
 async function toggleOP(){ if(!(await requireAdmin())) return; state.session.active ? endOP() : openStartChooser(); }
 let undoStack=[];
-function pushUndo(withHistory){ try{ const snap={players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
+function pushUndo(withHistory){ try{ const snap={players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
 function undo(){
   if(!undoStack.length){ toast("Nothing to undo"); return; }
   audit("undo","reverted last action");
   const s=JSON.parse(undoStack.pop());
   state.players=s.players; state.queue=s.queue; state.courts=s.courts; state.games=s.games; state.log=s.log; state.manualSig=s.manualSig; state.challenge=s.challenge; state.locked=s.locked;
+  state.qlocked=s.qlocked; state.frontPinned=s.frontPinned;   // the 🔒 locks and held groups belong to that line
   if(s.history) state.history=s.history;                    // a history edit snapshots the saved sessions too
   commit(); refreshHistoryViews(); toast("Undone");
 }
@@ -3371,10 +3391,11 @@ function setupEligible(){
 function renderSetup(){
   const q=setupSearch.trim().toLowerCase();
   const list=setupEligible().filter(p=>!q||p.name.toLowerCase().includes(q));
+  const inSet=new Set(setupGames().flatMap(g=>g.ids));
   $("setupList").innerHTML = list.length ? list.map(p=>{
     const on=setupPick.includes(p.id), full=setupPick.length>=4&&!on;
-    const playing=onCourt(p.id);
-    return `<div class="sitem ${on?'on':''} ${full?'off':''}" data-spick="${p.id}" title="${playing?'Still playing — the group will wait for them':''}">${on?'✓':'＋'} ${esc(p.name)}<span class="sg">${playing?'<b class="sgon">on court</b> · ':''}${showCats()?lvlShort(p.level)+' · ':''}${P(p.id).games}g</span></div>`;
+    const playing=onCourt(p.id), taken=inSet.has(p.id);
+    return `<div class="sitem ${on?'on':''} ${full?'off':''}" data-spick="${p.id}" title="${taken?'Already in a game you set up — picking them replaces that game':playing?'Still playing — the group will wait for them':''}">${on?'✓':'＋'} ${esc(p.name)}<span class="sg">${taken?'<b class="sgon">🎯 in a set game</b> · ':''}${playing?'<b class="sgon">on court</b> · ':''}${showCats()?lvlShort(p.level)+' · ':''}${P(p.id).games}g</span></div>`;
   }).join("") : '<div class="qempty">No players match — they need a category set.</div>';
   $("setupPicks").innerHTML = setupPick.map(id=>`<span class="spick">${esc(nm(id))}<button data-sdrop="${id}" title="Remove">✕</button></span>`).join("");
   $("setupCount").textContent = setupPick.length+" of 4 selected";
@@ -3401,12 +3422,46 @@ function fairSlotFor(ids){
   }
   return at;
 }
+/* The games you set up that have not started: who is in each, and where it stands. A game leaves the list when
+   its four go on court together. */
+function isSetupGrp(g){ return typeof g==="string" && g[0]==="s"; }
+function setupGames(){
+  const by={};
+  Object.values(state.players).forEach(p=>{ if(isSetupGrp(p.grp)) (by[p.grp]=by[p.grp]||[]).push(p.id); });
+  const groups=queueGroups().groups;
+  return Object.keys(by).filter(g=>by[g].length===4 && !state.courts.some(c=>by[g].every(id=>c.seats.includes(id))))
+    .sort((a,b)=>a.slice(1)-b.slice(1))
+    .map(gid=>{ const ids=by[gid]; return {gid, ids, playing:ids.filter(onCourt), slot:groups.findIndex(g=>ids.every(id=>g.includes(id)))}; });
+}
+function renderSetGames(){
+  const el=$("setGames"); if(!el) return;
+  const list=isAdmin()?setupGames():[];
+  el.hidden=!list.length;
+  el.innerHTML=!list.length ? "" : '<div class="qtoph">🎯 Games you set up</div>'+list.map(g=>{
+    const where=g.playing.length ? "Waiting for "+g.playing.map(nm).join(" & ")+" to finish playing"
+      : g.slot===0 ? "Next up" : g.slot>0 ? "Group "+(g.slot+1)+" in the queue" : "In the queue";
+    return `<div class="setgame"><div class="setgame-b"><div class="setgame-n">${esc(g.ids.map(nm).join(", "))}</div><div class="hint">${esc(where)}</div></div><button class="btn-ghost btn-sm" data-cancelset="${g.gid}" title="Cancel this set-up game — the players stay in the queue">Cancel</button></div>`;
+  }).join("");
+}
+/* Call off a set-up game before it starts. The four stay checked in and in line (or on their court); they are just
+   ordinary players again, so the queue is planned afresh without the group or its lock. */
+function cancelSetup(gid){
+  const g=setupGames().find(x=>x.gid===gid);
+  if(!g){ toast("That game has already started or was cancelled"); render(); return; }
+  pushUndo();
+  freeGroupOf(g.ids[0]);
+  state.qlocked=(state.qlocked||[]).filter(id=>!g.ids.includes(id));
+  state.frontPinned=(state.frontPinned||[]).filter(f=>!f.some(id=>g.ids.includes(id)));   // other held groups stay
+  state.manualSig=null; state.planSig=null;
+  audit("cancelSetUpGame", g.ids.map(nmsafe).join(", "));
+  commit(); toast("Set-up game cancelled — "+g.ids.map(nm).join(", ")+" are back to normal queueing");
+}
 function confirmSetup(){
   if(setupPick.length!==4){ toast("Pick exactly 4 players"); return; }
   pushUndo();
   const four=setupPick.slice();
   four.forEach(id=>freeGroupOf(id));                            // drop any old grouping first
-  state.grpSeq=(state.grpSeq||0)+1; const gid="g"+state.grpSeq;
+  state.grpSeq=(state.grpSeq||0)+1; const gid="s"+state.grpSeq;   // "s" = set up by the admin; Play again uses "g"
   four.forEach(id=>{ P(id).grp=gid; });                          // same group = they play as one foursome
   // Anyone still on a court stays there; they join the group when their game ends. Only the players who
   // are free get a queue slot now, and that slot is held until the whole four is together.
@@ -3427,29 +3482,31 @@ function confirmSetup(){
 /* ---------- check-in board ----------
    The fairness rule in one table: everyone who played or is checked in, in the order they arrived, with their
    games. If someone who arrived later has more games than you, your row is flagged "behind by N", so a glance
-   shows whether the queue is keeping its promise. Players who have left tonight are listed too, since their
+   shows whether the queue is keeping its promise. Someone on the bench is sitting out by choice, so they are listed
+   but never flagged; once back they can be flagged again, with the time they sat out beside it. Players who have left tonight are listed too, since their
    games still count. */
 /* A saved night keeps each player's check-in time (from the day this was added), and games are counted from
    its own game log, so a fixed game is reflected. Nights saved before that have no times to show. */
 let ciSid="live";
 function ciEntries(){
   if(ciSid==="live"){
-    const st=p=>onCourt(p.id)?'<span class="pst court">On court</span>':(state.queue.includes(p.id)?'<span class="pst q">In queue</span>':(p.in?'<span class="pst">Bench</span>':'<span class="pst">Left</span>'));
-    return Object.values(state.players).filter(p=>p.in||p.games>0).map(p=>({name:p.name, at:p.checkedInAt||0, games:p.games, status:st(p)}));
+    const st=p=>onCourt(p.id)?'<span class="pst court">On court</span>':(state.queue.includes(p.id)?'<span class="pst q">In queue</span>':(p.in||p.benched?'<span class="pst">Bench</span>':'<span class="pst">Left</span>'));
+    return Object.values(state.players).filter(p=>p.in||p.benched||p.games>0).map(p=>({name:p.name, at:p.checkedInAt||0, games:p.games, status:st(p), benched:!!p.benched, benchMs:benchTime(p)}));
   }
   const sess=(state.history||[]).find(h=>String(h.id)===String(ciSid)); if(!sess) return null;
   if(!Array.isArray(sess.checkins)) return null;
   // counted by player id: someone renamed mid-night has their earlier games logged under the old name
   const g={}, idOf={}; (sess.log||[]).forEach(x=>[...x.w,...x.l].forEach(p=>{ const k=p.id||p.name; g[k]=(g[k]||0)+1; idOf[p.name]=k; }));
-  return sess.checkins.map(c=>({name:c.name, at:c.at||0, games:g[c.id||idOf[c.name]||c.name]||0, status:null}));
+  return sess.checkins.map(c=>({name:c.name, at:c.at||0, games:g[c.id||idOf[c.name]||c.name]||0, status:null, benched:!!c.benched, benchMs:c.benchMs||0}));
 }
 function ciRows(list){
   list=list.slice().sort((a,b)=>(a.at||Infinity)-(b.at||Infinity)||a.name.localeCompare(b.name));
   // the most games anyone who arrived after this player has
   let maxLater=-1; const later=new Array(list.length).fill(0);
   for(let i=list.length-1;i>=0;i--){ later[i]=Math.max(0,maxLater); maxLater=Math.max(maxLater,list[i].games); }
-  return list.map((p,i)=>({p,behind:Math.max(0,later[i]-p.games)}));
+  return list.map((p,i)=>({p,behind:p.benched?0:Math.max(0,later[i]-p.games)}));
 }
+function ciBench(p){ const m=Math.round((p.benchMs||0)/60000); return p.benched||m>0 ? '<span class="ci-bench">'+(p.benched?'on the bench':'benched')+(m>0?' '+m+' min':'')+'</span>' : ''; }
 function renderCiBoard(){
   const el=$("ciBody"); if(!el) return;
   const live=ciSid==="live", sess=live?null:(state.history||[]).find(h=>String(h.id)===String(ciSid));
@@ -3464,7 +3521,7 @@ function renderCiBoard(){
     +'<table class="lb"><thead><tr><th>#</th><th style="text-align:left">Player</th><th>Checked in</th><th>Games</th>'+(live?'<th>Status</th>':'')+'<th style="text-align:left">Rule</th></tr></thead><tbody>'
     +rows.map((r,i)=>'<tr class="'+(r.behind?'ci-behind':'')+'"><td class="rank">'+(i+1)+'</td><td class="lname">'+esc(r.p.name)+'</td>'
       +'<td class="ci-time">'+(r.p.at?fmtTime(r.p.at):'—')+'</td><td><b>'+r.p.games+'</b></td>'+(live?'<td style="text-align:left">'+r.p.status+'</td>':'')
-      +'<td class="ci-flag">'+(r.behind?'behind by '+r.behind:'')+'</td></tr>').join("")
+      +'<td class="ci-flag">'+(r.behind?'behind by '+r.behind:'')+ciBench(r.p)+'</td></tr>').join("")
     +'</tbody></table>';
 }
 function openCiBoard(sid){ if(!isAdmin()){ toast("Admin only"); return; } ciSid=(sid==null||sid==="live")?"live":String(sid); renderCiBoard(); $("ciModal").classList.remove("hidden"); }
@@ -3783,7 +3840,7 @@ function renderCourts(){
 }
 function qrow(id,num,wait){ const sw=selSwap&&selSwap.type==='queue'&&selSwap.id===id;
   const swapAttrs=isAdmin()?` draggable="true" data-swap="queue:${id}"`:"";
-  return `<div class="qitem${sw?' selsw':''}"${swapAttrs}><span class="qnum ${wait?'wait':''}">${num}</span><div class="qbody"><div class="qline"><span class="qname">${esc(nm(id))}</span>${chip(id)}${P(id).partner?'<span class="grpm" title="Fixed pair">🔗</span>':''}${P(id).grp?'<span class="grpm" title="Playing again as a group">↻</span>':''}</div><div class="qmeta"><span class="qgms" title="Games played">${P(id).games} gm</span>${waitSpan(id)}</div></div></div>`; }
+  return `<div class="qitem${sw?' selsw':''}"${swapAttrs}><span class="qnum ${wait?'wait':''}">${num}</span><div class="qbody"><div class="qline"><span class="qname">${esc(nm(id))}</span>${chip(id)}${P(id).partner?'<span class="grpm" title="Fixed pair">🔗</span>':''}${P(id).grp?(isSetupGrp(P(id).grp)?'<span class="grpm" title="In a game you set up">🎯</span>':'<span class="grpm" title="Playing again as a group">↻</span>'):''}</div><div class="qmeta"><span class="qgms" title="Games played">${P(id).games} gm</span>${waitSpan(id)}</div></div></div>`; }
 function renderTopWait(){
   const el=$("qTop"); if(!el) return;
   const top=state.queue.filter(id=>P(id)).slice().sort((a,b)=>waitSince(a)-waitSince(b)).slice(0,3);
@@ -3794,6 +3851,7 @@ function renderTopWait(){
 }
 function renderQueue(){
   $("qCount").textContent=state.queue.length+" waiting";
+  renderSetGames();
   renderTopWait();
   if(!state.queue.length){ $("queue").innerHTML='<div class="qempty">No one queued — give players a category and check them in from the roster</div>'; return; }
   const {groups,leftovers,manual,fresh,readyAt}=queueGroups();
@@ -3865,12 +3923,13 @@ function renderRoster(){
            <button class="pill hi ${p.level==='highint'?'sel':''}" data-set="${id}:highint">H.Int</button>
            <button class="pill adv ${p.level==='advanced'?'sel':''}" data-set="${id}:advanced">Adv</button>
          </div>`;
-    // With categories hidden they go here too. Bench still shows — that is availability, not a category.
+    // Bench is availability, not a category: it shows beside the category, and with categories hidden too.
+    const onBench=`<span class="pill bench sel">Bench</span>`;
     const benchEl = editTiers
-      ? `<button class="pill bench ${!p.level?'sel':''}" data-set="${id}:bench">Bench</button>`
+      ? `<button class="pill bench ${p.benched?'sel':''}" data-bench="${id}" title="${p.benched?'On the bench — Check in puts them back in the queue':'Take a break — they leave the queue and keep their category'}">Bench</button>`
       : (showCats()
-          ? `<span class="pill ${p.level?lvlCls(p.level)+' sel':'bench sel'}">${p.level?lvlShort(p.level):'Bench'}</span>`
-          : (p.level ? "" : `<span class="pill bench sel">Bench</span>`));
+          ? (p.level ? `<span class="pill ${lvlCls(p.level)} sel">${lvlShort(p.level)}</span>` : "")+(p.benched||!p.level ? onBench : "")
+          : (p.benched||!p.level ? onBench : ""));
     // Check-in sits first: it is the way into the queue, a category on its own is not.
     const chkEl = isAdmin()
       ? `<button class="pill chk ${p.in?'sel':''}${p.level?'':' off'}" data-chk="${id}" title="${p.in?'Checked in — tap to check out':(p.level?'Check in — they join the queue':'Pick a category first, then check in')}">${p.in?'✓ In':'Check in'}</button>`
@@ -4125,7 +4184,7 @@ function renderBoard(){
   ids.sort((a,b)=>cmpStand(PP[a],PP[b]));
   const el=$("board");
   if(!ids.length){ el.innerHTML='<div class="qempty">No players yet — add some to the roster.</div>'; return; }
-  const pst=id=>onCourt(id)?'<span class="pst court">On court</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
+  const pst=id=>onCourt(id)?'<span class="pst court">On court</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in||P(id).benched?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
   el.innerHTML=`<table class="lb"><thead><tr><th>#</th><th>Player</th>${showCats()?'<th>Lvl</th>':''}<th>Status</th><th>Games</th><th>Wins</th><th>Losses</th><th>Win %</th><th title="Points for minus points against">+/−</th></tr></thead><tbody>`
     + (rk=>ids.map((id,i)=>{const p=PP[id];const medal=medalOf(rk[i],p);
         return `<tr class="${podiumClass(rk[i],p)}"><td class="rank">${medal}</td><td class="lname"><span class="edit" data-rename="${id}" title="Click to rename">${esc(p.name)}</span> <button class="rx phist" data-phist="${id}" title="Game history">📊</button></td><td style="text-align:left">${chip(id)}</td><td style="text-align:left">${pst(id)}</td><td>${p.games}</td><td class="w edit" data-editw="${id}" title="Click to edit wins">${p.wins}</td><td class="l edit" data-editl="${id}" title="Click to edit losses">${p.losses}</td><td>${p.games?winpct(p)+'%':'—'}</td>${diffCell(p)}</tr>`;}).join(""))(placeList(ids.map(id=>PP[id])))
@@ -4382,7 +4441,7 @@ document.body.addEventListener("keydown",e=>{
 });
 
 document.body.addEventListener("click",e=>{
-  const t=e.target.closest("[data-set],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-again],[data-csv],[data-delhist],[data-glock],[data-spick],[data-sdrop]");
+  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-again],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-spick],[data-sdrop]");
   if(!t)return;
   if(t.dataset.csv){exportSession(t.dataset.csv);return;}
   if(t.dataset.phist){openPlayerHistory(t.dataset.phist);return;}
@@ -4390,12 +4449,14 @@ document.body.addEventListener("click",e=>{
   if(!isAdmin()){ toast("Admin only — use Admin login"); return; }
   if(t.dataset.sdrop){setupToggle(t.dataset.sdrop);return;}
   if(t.dataset.spick){setupToggle(t.dataset.spick);return;}
+  if(t.dataset.cancelset){cancelSetup(t.dataset.cancelset);return;}
   if(t.dataset.glock){toggleGroupLock(t.dataset.glock.split(','));return;}
   if(t.dataset.delhist){e.preventDefault();e.stopPropagation();deleteHistory(t.dataset.delhist);return;}
   if(t.dataset.editw){editStat(t.dataset.editw,"wins");return;}
   if(t.dataset.editl){editStat(t.dataset.editl,"losses");return;}
   if(t.dataset.chk){toggleCheckIn(t.dataset.chk);}
-  else if(t.dataset.set){const[id,lv]=t.dataset.set.split(":");setLevel(id,lv==="bench"?null:lv);}
+  else if(t.dataset.set){const[id,lv]=t.dataset.set.split(":");setLevel(id,lv);}
+  else if(t.dataset.bench){benchPlayer(t.dataset.bench);}
   else if(t.dataset.rename){renamePlayer(t.dataset.rename);}
   else if(t.dataset.cname){renameCourt(t.dataset.cname);}
   else if(t.dataset.pair){pairToggle(t.dataset.pair);}

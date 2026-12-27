@@ -359,3 +359,66 @@ window.__qcFiveCourts=function(){
     ok((state.frontPinned||[]).length===2 && qcFixed(gs()[0]) && qcFixed(gs()[1]), "after a game and a start: still exactly Next up and Group 2 fixed");
   });
 };
+/* A game the admin set up is listed with its four players until it starts. Cancelling it leaves everyone in line or on
+   their court, without the group or its lock, and Undo puts the game back exactly as it was. */
+window.__qcSetup=function(){
+  return qcScene((add,T)=>{
+    state.courts=[1,2].map(i=>({id:"c"+i,seats:[null,null,null,null],started:null}));
+    for(let i=1;i<=4;i++) add("C"+i,"L");
+    for(let i=1;i<=12;i++) add("W"+i,"L");
+    state.courts[0].seats=["C1","C2","C3","C4"]; state.courts[0].started=T.now-5*60000;
+    state.queue=[]; for(let i=1;i<=12;i++) state.queue.push("W"+i);
+    state.session={active:true,startedAt:T.now-10*60000,name:"setup",id:T.now};
+  },(ok,T)=>{
+    const four=a=>a.slice().sort().join(), line=()=>JSON.stringify([state.queue,state.qlocked,state.frontPinned]);
+    setupPick=["W1","W4","W6","W9"]; confirmSetup();
+    setupPick=["C1","W2","W5","W10"]; confirmSetup();
+    const l=setupGames();
+    ok(l.length===2 && four(l[0].ids)==="W1,W4,W6,W9" && four(l[1].ids)==="C1,W10,W2,W5", "both set-up games are listed with their four players");
+    ok(l[1].playing.join()==="C1", "the second one is waiting for the player on court");
+    const before=line();
+    cancelSetup(l[1].gid);
+    ok(setupGames().length===1 && onCourt("C1") && ["W2","W5","W10"].every(x=>state.queue.includes(x) && !P(x).grp && !state.qlocked.includes(x)), "cancelled: the player on court keeps playing, the others stay in line, ungrouped and unlocked");
+    ok(state.queue.length===12 && new Set(state.queue).size===12, "nobody is lost or doubled");
+    undo();
+    ok(setupGames().length===2 && line()===before, "Undo puts the game, its locks and the line back");
+    const g=setupGames().find(x=>x.slot>=0);
+    state.queue=state.queue.filter(x=>!g.ids.includes(x)); state.courts[1].seats=g.ids.slice(); state.courts[1].started=T.now; commit();
+    ok(!setupGames().some(x=>x.gid===g.gid), "once its four are on court it leaves the list");
+  });
+};
+/* Bench is a break, not a category: the player leaves the line, keeps their category, arrival time and wait, and can be
+   checked in again. A real check-out still starts both clocks afresh. */
+window.__qcBench=function(){
+  return qcScene((add,T)=>{
+    state.courts=[{id:"c1",seats:[null,null,null,null],started:null}];
+    for(let i=1;i<=4;i++) add("C"+i,"L");
+    for(let i=1;i<=6;i++) add("W"+i,"H");
+    add("Away","N",false);
+    state.courts[0].seats=["C1","C2","C3","C4"]; state.courts[0].started=T.now-5*60000;
+    state.queue=[]; for(let i=1;i<=6;i++) state.queue.push("W"+i);
+    state.session={active:true,startedAt:T.now-10*60000,name:"bench",id:T.now};
+  },(ok,T)=>{
+    const p=P("W2"), at=p.checkedInAt, wait=p.waitSince;
+    benchPlayer("W2");
+    ok(p.level==="highint" && p.benched && !p.in && !state.queue.includes("W2"), "benched: out of the line, still High Int, Check in available");
+    setLevel("W2","lowint");
+    ok(p.level==="lowint" && !state.queue.includes("W2"), "changing the category of a benched player does not put them in line");
+    T.now+=5*60000; checkIn("W2");
+    ok(p.in && !p.benched && state.queue.filter(x=>x==="W2").length===1, "checked in again: back in line once");
+    ok(p.checkedInAt===at && p.waitSince===wait, "the bench keeps their arrival time and wait");
+    P("W1").checkedInAt=at-60000; P("W6").games=2;
+    const row=n=>ciRows(ciEntries()).find(r=>r.p.name===n);
+    ciSid="live"; ok(row("W1").behind===2, "check-in board: an earlier arrival with fewer games is flagged");
+    benchPlayer("W1"); T.now+=10*60000;
+    ok(row("W1") && row("W1").behind===0 && row("W1").p.benchMs===10*60000 && row("W1").p.status.includes("Bench"), "on the bench with no games: still listed, shown as Bench for 10 min, not flagged");
+    checkIn("W1"); T.now+=5*60000;
+    ok(row("W1").behind===2 && row("W1").p.benchMs===10*60000, "back in line: flagged again, with the 10 min they sat out");
+    benchPlayer("C1");
+    ok(onCourt("C1") && P("C1").level==="lowint", "benched mid-game: they finish the game first");
+    benchPlayer("Away");
+    ok(!P("Away").benched, "someone who is not checked in cannot be benched");
+    checkOut("W3"); T.now+=60000; checkIn("W3");
+    ok(P("W3").checkedInAt===T.now && P("W3").waitSince===T.now, "a check-out and a new check-in start both clocks afresh");
+  });
+};
