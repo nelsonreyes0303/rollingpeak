@@ -8,7 +8,7 @@
 <title>Rolling Peak</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,600&family=Noto+Color+Emoji&family=Fraunces:opsz,wght,SOFT@9..144,500..700,50&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,600&family=Fraunces:opsz,wght,SOFT@9..144,500..700,50&display=swap" rel="stylesheet">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 
 <script>
@@ -45,7 +45,7 @@ window.addEventListener("error",function(e){
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%}
   body{background:radial-gradient(1200px 700px at 80% -10%, var(--bg2) 0%, var(--bg) 55%);
-    color:var(--txt);font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;
+    color:var(--txt);font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;padding:0 0 40px}
   header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:var(--headerbg);
     border-bottom:1px solid var(--line);padding:14px clamp(16px,3vw,32px);
@@ -63,7 +63,7 @@ window.addEventListener("error",function(e){
   button:active{transform:scale(.96)} button:disabled{opacity:.35;cursor:not-allowed}
   .btn{background:var(--panel-2);color:var(--txt);padding:11px 16px;border:1px solid var(--line);font-size:.9rem}
   .btn:hover:not(:disabled){background:var(--line)}
-  .btn-accent{background:var(--accent);color:var(--ink)}
+  .btn-accent{background:var(--accent);color:var(--ink);padding:11px 16px;font-size:.9rem}   /* .btn-sm and the scoped rules below still win */
   .btn-accent:hover:not(:disabled){background:var(--accent-h)}
   .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
   .btn.on{background:var(--int);color:#111;border-color:var(--int)}
@@ -400,7 +400,7 @@ window.addEventListener("error",function(e){
   .gl:last-child{border-bottom:none}
   .gl[hidden]{display:none}
   .glmatch{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-  .glpair{display:inline-flex;align-items:baseline;gap:.35em;white-space:nowrap;max-width:100%}
+  .glpair{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 .35em;white-space:nowrap;max-width:100%}   /* names stay whole; the second one drops a line on a narrow phone */
   .glpair.win{font-weight:700;color:var(--int)}
   .gltrophy{font-size:.8em;line-height:1;opacity:.9;margin-right:.1em}
   .glpair.lose{font-weight:600;color:var(--danger)}
@@ -616,7 +616,7 @@ window.addEventListener("error",function(e){
   .sess-fold>summary::-webkit-details-marker{display:none}
   .sess-fold>summary:hover{background:var(--panel-2)}
   .sess-fold[open]>summary{border-bottom:1px solid var(--line)}
-  .foldcount{margin-left:auto;font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;font-size:.72rem;font-weight:600;color:var(--muted)}
+  .foldcount{margin-left:auto;font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;font-size:.72rem;font-weight:600;color:var(--muted)}
   .foldarrow{color:var(--muted);font-size:.75rem;transition:transform .18s}
   .sess-fold[open] .foldarrow{transform:rotate(180deg)}
   .lbwrap{max-height:min(430px,48vh);overflow:auto;padding:2px 6px 8px}
@@ -631,9 +631,9 @@ window.addEventListener("error",function(e){
   }
   .sess-hero h2{font-family:"Fraunces",Georgia,"Times New Roman",serif;font-size:clamp(1.7rem,4vw,2.4rem);margin:0 0 8px;font-weight:700;line-height:1.1}
   .sess-hero p{margin:0;color:var(--muted)}
-  .sess-grid{display:grid;gap:22px}
+  .sess-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}   /* minmax(0,…): a long name in the game log must not push the cards past a phone's edge */
   @media(min-width:900px){
-    .sess-grid{grid-template-columns:1.1fr .9fr}
+    .sess-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
     /* Standings stretch to the height of the photos beside them, never below 360px, and the list scrolls inside
        instead of forcing the row taller. Folded, the card just hugs its heading. */
     .sess-grid>.sess-fold[open]{display:flex;flex-direction:column;min-height:360px;contain:size}   /* contain:size — the list does not count toward the row height */
@@ -648,7 +648,7 @@ window.addEventListener("error",function(e){
   .lv-block{grid-column:1/-1}
   .lv-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
   .lv-h h3{margin:0}
-  .lv-count{font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;font-size:.74rem;font-weight:600;color:var(--muted)}
+  .lv-count{font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;font-size:.74rem;font-weight:600;color:var(--muted)}
   .lv-courts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(248px,1fr))}
   .lv-court{border:1px solid var(--line);border-radius:14px;padding:10px 12px 11px;background:var(--panel-2);display:flex;flex-direction:column;gap:9px;min-width:0}
   .lv-court.live{border-color:var(--int)}
@@ -794,7 +794,7 @@ window.addEventListener("error",function(e){
   .tv{--bg:#12130c;--fg:#f3ecdd;--muted:#a9a289;--card:#1c1d14;--line:#2e3022;--a:#d0976a;--a-ink:#d0976a;--b:#8fbf6e;--gold:#e9c46a;--silver:#b9c2cc;--bronze:#d39a64;
     --chip:#22301c;--chipfg:#a9d38a;--timer:#0a0f08;--timerfg:#fff;--p1:rgba(233,196,106,.15);--p2:rgba(190,200,212,.10);--p3:rgba(211,154,100,.13);--up:#9fd77f;--dn:#f08a80;--shadow:0 .5vh 2vh rgba(0,0,0,.28);
     position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;gap:3.2vh;padding:3.6vh 3vw 3.4vh;overflow:hidden;color:var(--fg);background:var(--bg);
-    font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;cursor:none}
+    font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;cursor:none}
   body.light .tv{--bg:#f3ebdc;--fg:#3a3d2b;--muted:#7a745e;--card:#fffaf2;--line:#e4d8c3;--a:#b8845c;--a-ink:#8c6343;--b:#7aa863;--gold:#c9971f;--silver:#97a1ad;--bronze:#bf7a43;
     --chip:#e9f1de;--chipfg:#4c6e3f;--timer:#26331f;--timerfg:#fff;--p1:rgba(214,170,60,.12);--p2:rgba(140,150,165,.09);--p3:rgba(196,128,70,.10);--up:#3f7a2e;--dn:#c0504a;--shadow:0 .4vh 1.8vh rgba(70,80,50,.07)}
   .tv.hidden{display:none}
@@ -818,7 +818,7 @@ window.addEventListener("error",function(e){
   .tv-left{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;row-gap:1.8vh;min-height:0;min-width:0}
   .tv-right{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:1.8vh;min-height:0;min-width:0}
   .tv-h{margin:0;display:flex;align-items:baseline;gap:.9vw;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:2.8vh;line-height:1.2;color:var(--fg)}
-  .tv-h small{font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;font-size:1.6vh;color:var(--muted);font-weight:400}
+  .tv-h small{font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;font-size:1.6vh;color:var(--muted);font-weight:400}
   .tv-left .tv-h.next{margin-top:.8vh;font-size:2.3vh}
   .tv-courts{display:grid;gap:1.6vw;min-height:0;grid-auto-rows:minmax(0,1fr)}
   .tv-court{display:flex;flex-direction:column;min-width:0;min-height:0;padding:2.8vh 1.9vw 3vh;border-radius:1.8vh;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -874,7 +874,7 @@ window.addEventListener("error",function(e){
   .tv-hint{position:fixed;bottom:3vh;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:1vh 1.6vw;border-radius:999px;font-size:1.7vh;cursor:pointer;z-index:3;box-shadow:var(--shadow)}
 
   /* ---- match intro: "A & B vs C & D", with Korean food fighters ---- */
-  .vs-ov{position:fixed;inset:0;z-index:450;overflow:hidden;background:#0b0a0a;color:#fff;font-family:"DM Sans","Noto Color Emoji",system-ui,sans-serif;opacity:0;pointer-events:none}
+  .vs-ov{position:fixed;inset:0;z-index:450;overflow:hidden;background:#0b0a0a;color:#fff;font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;opacity:0;pointer-events:none}
   .vs-ov.hidden{display:none}
   .vs-ov.show{opacity:1;transition:opacity .2s}
   .vs-ov.out{opacity:0;transition:opacity .5s}
@@ -966,6 +966,8 @@ window.addEventListener("error",function(e){
       <button class="btn-ghost btn-sm admin-only" id="resetAllBtn">Reset all</button>
       <button class="btn-ghost btn-sm admin-only" id="skipTimeBtn" title="For testing: make 2 minutes pass at once — wait times, rest, check-in times and court timers all move forward. Not for a real open play.">⏩ +2 min</button>
       <button class="btn-ghost btn-sm admin-only" id="auditBtn" title="Download a log of every action — send it over if something looks wrong">🧾 Audit</button>
+      <button class="btn-ghost btn-sm admin-only" data-backup title="Download everything — roster, open play history, photos — as one file">💾 Backup</button>
+      <label class="btn-ghost btn-sm admin-only" title="Load a backup file made on another device" style="cursor:pointer;font-weight:700;display:inline-flex;align-items:center">📥 Import<input type="file" accept="application/json,.json" data-restore style="display:none"></label>
     </div>
     <div class="courts" id="courts"></div>
   </div>
@@ -1756,7 +1758,8 @@ function rec(id){const p=P(id);return p?`${p.wins}-${p.losses}`:"";}
 function winpct(p){return p.games?Math.round(p.wins/p.games*100):0;}
 function onCourt(id){return state.courts.some(c=>c.seats.includes(id));}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-function fmt(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function fmt(ms){const s=Math.max(0,Math.floor(ms/1000)), p=n=>String(n).padStart(2,"0");   // a game left running past an hour reads 1:05:09, not 65:09
+  return s>=3600 ? Math.floor(s/3600)+":"+p(Math.floor(s/60)%60)+":"+p(s%60) : Math.floor(s/60)+":"+p(s%60);}
 const LONG_WAIT_MIN=20;   // queue rows turn gold once someone has waited this long
 const FRESH_SLACK_MIN=5;  // a fresher matchup may reorder players whose waits are this close, never someone who waited longer
 const REUNION_SLACK_MIN=10; // …stretched this far only to stop three off the same court walking back on together
@@ -1946,7 +1949,9 @@ function pickSlotGroup(work, ready, ends){
   return tryPool(work,false) || tryPool(work,true);
 }
 /* Is this group one of the fixed ones (held for the next courts)? A topped-up group shows in its slot but is not. */
-function isFixed(g){ const k=fourKey(g); return (state.frontPinned||[]).some(p=>fourKey(p)===k); }
+/* Only the groups pinnedFront() actually holds count: a night saved by an older version can carry a third fixed group
+   (it used to fix one fewer than the courts), and drawing that one gold made Group 3 look locked when it was not. */
+function isFixed(g){ const k=fourKey(g); return pinnedFront(state.queue.slice()).some(p=>fourKey(p)===k); }
 /* Auto-levelling: the planner. The held groups (Next up, Group 2) and 🔒 locked groups keep their players and
    their slots; everyone else is planned into foursomes, fewest games first, then longest waiting, and written
    back into the line as whole foursomes in order. Each foursome is level-legal and keeps its fixed pair or
