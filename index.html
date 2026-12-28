@@ -179,6 +179,17 @@ window.addEventListener("error",function(e){
   @container (max-width:300px){.courts .chead{gap:4px;padding:12px 8px}}
   .badge{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
   .badge.live{background:#123024;color:#9fd07d} .badge.open{background:#2a2f36;color:var(--muted)}
+  /* challenge court */
+  .badge.chal{background:var(--win);color:#201a08}
+  .court.chalc{border-color:var(--win)}
+  .chalbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px;font-size:.78rem;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
+  .chalbar i{font-style:normal;font-weight:600}
+  .chalw{font-weight:800;font-size:1rem;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap} .chalw i{font-style:normal;font-size:.74rem;font-weight:600;color:var(--muted)}
+  .chalstay{font-size:.82rem} .chalchamp{display:grid;gap:4px;margin-bottom:14px;color:var(--txt)} .chalchamp b{font-size:1.2rem;overflow-wrap:anywhere} .chalchamp span{color:var(--muted);font-size:.85rem}
+  .chalq{margin:9px 9px 0;padding:9px;display:grid;gap:6px;border:1px solid var(--win);border-radius:12px} .chalq[hidden]{display:none} .chalq-live{margin:0}
+  .chalhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .chalhd .hint{margin:0} .chalbtn{margin-left:auto;display:flex;gap:6px}
+  .chalrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2)} .chalrow.on{border-color:var(--int)}
+  .chaln{flex:1;min-width:0;font-size:.9rem;font-weight:700;overflow-wrap:anywhere} .chaln small{display:block;font-size:.72rem;font-weight:600;color:var(--muted)} .chalnone{padding:4px}
   .badge.dupr{background:var(--int);color:#111}
   .glsc.dupr{color:var(--int);border-color:var(--int);font-size:.66rem;letter-spacing:.04em}
   .ge-dupr{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.88rem;font-weight:700;cursor:pointer}
@@ -705,12 +716,10 @@ window.addEventListener("error",function(e){
   .lvg{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:12px;padding:8px;background:rgba(255,255,255,.02);min-width:0}
   body.light .lvg{background:rgba(0,0,0,.025)}
   .lvg.next{border-color:var(--accent);background:rgba(208,151,106,.10)}
-  .lvg.later{opacity:.72}
   .lvg.leftover{border-style:dashed;opacity:.72}
   .lvg-h{display:flex;align-items:center;gap:6px;padding:0 2px 1px}
   .lvg-t{font-size:.6rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
   .lvg.next .lvg-t{color:var(--accent)}
-  .lvg-note{margin-left:auto;font-size:.58rem;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
   .lv-fixed{margin-left:auto;font-size:.55rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--accent);color:var(--ink)}
   .lvt{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:9px;border-left:3px solid var(--accent);background:rgba(255,255,255,.02)}
   .lvt.b{border-left-color:var(--int)}
@@ -1040,6 +1049,7 @@ window.addEventListener("error",function(e){
     <div class="card queue-pane">
       <div class="qhead"><b>Queue</b><div style="display:flex;align-items:center;gap:8px"><span class="count" id="qCount">0 waiting</span><button class="btn-ghost btn-sm admin-only" id="setupBtn" title="Pick 4 players to play together">🎯 Set up game</button></div></div>
       <div class="setgames admin-only" id="setGames" hidden></div>
+      <div class="chalq" id="chalBox" hidden></div>
       <div class="qtop" id="qTop" hidden></div>
       <div class="qlist" id="queue"></div>
     </div>
@@ -1286,6 +1296,18 @@ window.addEventListener("error",function(e){
   </div>
 </div>
 
+<div id="chalModal" class="modal hidden">
+  <div class="modalcard">
+    <div class="modalhead"><b>👑 Add a challenge pair</b><button class="btn-ghost btn-sm" id="chalClose">Done</button></div>
+    <div class="modalbody">
+      <div class="hint" style="margin-bottom:10px">Pick 2 players. They leave the normal queue and wait in the challenge queue as a fixed pair.</div>
+      <input id="chalSearch" class="rsearch" placeholder="🔍 Search players…" autocomplete="off">
+      <div id="chalPicks" class="spicks"></div>
+      <div id="chalList" class="slist"></div>
+    </div>
+    <div class="modalfoot"><span id="chalCount" class="hint">0 of 2 selected</span><button class="btn btn-sm" id="chalGo" style="margin-left:auto">Add pair</button></div>
+  </div>
+</div>
 <div id="setupModal" class="modal hidden">
   <div class="modalcard">
     <div class="modalhead"><b>🎯 Set up a game</b><button class="btn-ghost btn-sm" id="setupClose">Close</button></div>
@@ -1310,7 +1332,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-28e";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-28h";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1523,6 +1545,7 @@ function applyLive(j, msg){
   render(); syncAdminUI();
   const sel=$("sortSel"); if(sel) sel.value=state.sort;
   const sm=$("setupModal"); if(sm&&!sm.classList.contains("hidden")) renderSetup();
+  if(!$("chalModal").classList.contains("hidden")) renderChalPick();
   const land=$("landing"); if(land&&!land.classList.contains("hidden")) showLanding();
   refreshHistoryViews();                                               // the live session page, if someone is watching it
   const nowActive=!!(state.session&&state.session.active);
@@ -1672,7 +1695,7 @@ async function removePhotoFromSession(sessionId,photoId){
   save(); renderSessionPage(sessionId);
 }
 
-function fresh(){ return { players:{}, queue:[], courts:[], seq:1, courtSeq:1, games:0, sort:"name", challenge:false, mixDefaulted:true, theme:"light", grpSeq:0, session:{active:false,startedAt:null}, history:[], log:[], locked:false, qlocked:[], audit:[], layout:{} }; }
+function fresh(){ return { players:{}, queue:[], courts:[], seq:1, courtSeq:1, games:0, sort:"name", challenge:false, mixDefaulted:true, theme:"light", grpSeq:0, session:{active:false,startedAt:null}, history:[], log:[], locked:false, qlocked:[], audit:[], layout:{}, chal:chalFresh() }; }
 /* ---------- audit trail ----------
    Records every action you take, with a snapshot of the queue, so a problem can be
    traced afterwards. Kept to the most recent 1500 entries; export it from 🧾 Audit. */
@@ -1712,6 +1735,7 @@ function auditSnap(){
     const now=Date.now(), ends=lastGameEnds(), gq=queueGroups(), min=ms=>Math.round(ms/6000)/10, lset=new Set(state.qlocked||[]);
     return { c:state.courts.map(c=>[cname(c), c.seats.map(id=>id?nmsafe(id):"-"), c.started?min(now-c.started):null]),
       g:gq.groups.map(g=>g.map(nmsafe)), f:pinnedFront(state.queue.slice()).length, r:gq.fresh.map(nmsafe), m:gq.manual?1:0,
+      k:chalCourt()?chalOrder().map(t=>[t.ids.map(nmsafe).join(" & "),chalWins(t.ids)]):undefined,
       q:state.queue.map(id=>{ const p=P(id)||{};
         return [nmsafe(id), lvlAbbr(p.level)||"-", p.games||0, p.pg||0, min(now-waitSince(id)), ends[id]?min(now-ends[id]):null,
           [p.partner?"pair "+nmsafe(p.partner):"", p.grp?"group":"", lset.has(id)?"locked":""].filter(Boolean).join(" ")]; }) };
@@ -1752,6 +1776,7 @@ function migrate(s){ if(!s)return null; if(!Array.isArray(s.queue))s.queue=[];
   if(!Array.isArray(s.audit))s.audit=[];
   if(!Array.isArray(s.qlocked))s.qlocked=[];
   if(!Array.isArray(s.frontPinned))s.frontPinned=[];
+  if(!s.chal||!Array.isArray(s.chal.teams)||!Array.isArray(s.chal.line))s.chal=chalFresh();   // challenge court added later
   if(!s.layout||typeof s.layout!=="object")s.layout={};
   (s.queue||[]).forEach(id=>{ const p=s.players&&s.players[id]; if(p&&!p.waitSince)p.waitSince=Date.now(); });   // wait timer added later; start it now for anyone already queued
   (s.queue||[]).forEach(id=>{ const p=s.players&&s.players[id]; if(p&&!p.checkedInAt)p.checkedInAt=p.waitSince||Date.now(); });   // check-in time added later
@@ -1824,12 +1849,13 @@ function chip(id){const p=P(id);if(!showCats())return"";const p2=P(id);if(!p2||!
    With a single court nothing is pinned: there is no second court to protect against, and pinning would
    freeze the whole queue and make the same four replay each other. */
 const MAX_FIXED_GROUPS=2;
-function pinnedGroups(){ return Math.min(MAX_FIXED_GROUPS, Math.max(0, (state.courts||[]).length - 1)); }
+function pinnedGroups(){ return Math.min(MAX_FIXED_GROUPS, Math.max(0, playCourts().length - 1)); }
 function keepFront(){ return pinnedGroups()*4; }
 /* The wait clock measures time since a player's last game, so only finishing one restarts it. Joining the
    queue just starts it the first time; being benched and brought back, or having a game cancelled, leaves
    it running, because none of that gave them a game. */
-function enqueue(id){ const p=P(id); if(p&&!p.waitSince) p.waitSince=Date.now(); state.queue=state.queue.filter(x=>x!==id); state.queue.push(id); }
+function enqueue(id){ if(chalTeam(id) || !inPlay(id)){ dequeueId(id); return; }   // in the challenge line instead, or they left mid-game
+  const p=P(id); if(p&&!p.waitSince) p.waitSince=Date.now(); state.queue=state.queue.filter(x=>x!==id); state.queue.push(id); }
 function dequeueId(id){ state.queue=state.queue.filter(x=>x!==id); }
 function orderedQueue(){ return state.queue.slice(); }  // the queue array IS the order — only manual actions / start / finish change it
 /* Put locked players back in the exact slots they held, so a 🔒 holds a spot and not just a foursome. */
@@ -1842,7 +1868,7 @@ function weaveLocked(rest, locked){
    one contiguous rematch block. Two things never move: the groups pinned at the head, and any group the
    admin locked — a lock keeps those four together AND keeps their place, wherever in the queue they sit. */
 function scatterReturn(ids){
-  const ret=ids.filter(id=>id&&inPlay(id));
+  const ret=ids.filter(id=>id&&inPlay(id)&&!chalTeam(id));
   ret.forEach(dequeueId);
   if(!ret.length) return;
   const lset=new Set(state.qlocked||[]);
@@ -1993,6 +2019,11 @@ function pickSlotGroup(work, ready, ends){
 /* Only the groups pinnedFront() actually holds count: a night saved by an older version can carry a third fixed group
    (it used to fix one fewer than the courts), and drawing that one gold made Group 3 look locked when it was not. */
 function isFixed(g){ const k=fourKey(g); return pinnedFront(state.queue.slice()).some(p=>fourKey(p)===k); }
+/* What players may see as their match: only a group that is fixed or that the admin locked with 🔒. Any other group is
+   just the current plan, and showing it would let players count on a match that can still change. */
+function isLockedMatch(g){ return isFixed(g) || g.every(id=>(state.qlocked||[]).includes(id)); }
+const NOT_LOCKED="Next match not locked yet";
+function byWait(ids){ return ids.filter(id=>P(id)).sort((a,b)=>waitSince(a)-waitSince(b)); }
 /* Auto-levelling: the planner. The held groups (Next up, Group 2) and 🔒 locked groups keep their players and
    their slots; everyone else is planned into foursomes, fewest games first, then longest waiting, and written
    back into the line as whole foursomes in order. Each foursome is level-legal and keeps its fixed pair or
@@ -2278,6 +2309,7 @@ function freeGroupOf(id){ const g=P(id)&&P(id).grp; if(g) Object.values(state.pl
 function pairOff(id){ const p=P(id); if(p&&p.partner){ if(P(p.partner)) P(p.partner).partner=null; p.partner=null; } } // break a fixed pair
 function pairToggle(id){
   if(onCourt(id))return;
+  if(chalTeam(id)){ toast(nm(id)+" is in the challenge queue"); return; }
   const p=P(id);
   if(p.partner){ const other=P(p.partner)?P(p.partner).name:""; pairOff(id); selPair=null; commit(); toast("Pair removed"+(other?" ("+other+")":"")); return; }
   if(!selPair){ selPair=id; render(); toast("Tap 🔗 on their partner to link them"); return; }
@@ -2460,11 +2492,11 @@ function addPlayers(text){
 function inPlay(id){ const p=P(id); return !!(p && p.level && p.in); }
 /* Put a checked-in player with a category into the line, with the late-joiner baseline. */
 function joinQueue(id){
-  if(state.queue.includes(id) || onCourt(id)) return;
+  if(state.queue.includes(id) || onCourt(id) || chalTeam(id)) return;
   // Late joiner: counted as having played the median games of everyone already here (the lower middle when the
   // count is even), so 0 games doesn't jump them ahead, yet one busy player can't push every newcomer to the back.
   if(state.games>0){
-    const eff=Object.values(state.players).filter(p=>p.id!==id && inPlay(p.id)).map(p=>p.games+(p.pg||0)).sort((a,b)=>a-b);
+    const eff=Object.values(state.players).filter(p=>p.id!==id && inPlay(p.id) && !chalTeam(p.id)).map(p=>p.games+(p.pg||0)).sort((a,b)=>a-b);
     P(id).pg = eff.length ? Math.max(0, eff[(eff.length-1)>>1]-P(id).games) : 0;
   } else P(id).pg=0;
   enqueue(id);
@@ -2478,6 +2510,7 @@ function checkOutAll(){
   if(!confirm("Check out all "+ids.length+" players?\n\nThe queue empties and you check people in again as they arrive."+(playing?" The "+playing+" on court finish their game first.":"")))return;
   pushUndo();
   ids.forEach(id=>{ const p=P(id); p.in=false; p.benched=false; p.grp=null; p.partner=null; });
+  chal().teams.filter(t=>!chalPlaying(t)).forEach(chalDrop);
   state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
   audit("checkOutAll", ids.length+" checked out");
   commit(); toast(ids.length+" checked out — the queue is empty");
@@ -2507,6 +2540,7 @@ function checkOut(id, bench){
   p.in=false; p.benched=!!bench; p.benchedAt=bench?Date.now():null;
   freeGroupOf(id); pairOff(id);           // leaving breaks their pair so the partner isn't stuck waiting
   state.qlocked=(state.qlocked||[]).filter(x=>x!==id);
+  { const t=chalTeam(id); if(t && !chalPlaying(t)) chalDrop(t); }   // the partner goes back to the normal queue
   if(!playing) dequeueId(id);             // mid-game they finish first and simply don't come back to the line
   audit(bench?"bench":"checkOut", nmsafe(id)+(playing?" (on court — off after this game)":""));
   commit();
@@ -2525,6 +2559,7 @@ async function editStat(id,field){ const p=P(id); if(!p)return; const v=await as
 function removePlayer(id){ audit("removePlayer", nmsafe(id));
   const p=P(id); if(!p)return;
   if(onCourt(id)){ toast("Finish the game before removing "+p.name); return; }
+  { const t=chalTeam(id); if(t) chalDrop(t); }
   freeGroupOf(id); pairOff(id); dequeueId(id); delete state.players[id]; commit();
 }
 
@@ -2533,10 +2568,12 @@ function addCourt(){ audit("addCourt","court #"+(state.courts.length+1)); state.
 async function renameCourt(id){ const c=state.courts.find(x=>x.id===id); if(!c)return; const cur=c.name||("Court "+(state.courts.indexOf(c)+1)); const nn=await askText({title:"Rename court",label:"Court name",value:cur,ok:"Save name",hint:"Leave it blank to go back to the default name."}); if(nn===null)return; audit("renameCourt", cur+" -> "+(nn.trim()||cur)); c.name=nn.trim()||null; commit(); }
 function removeCourt(id){ audit("removeCourt", id);
   const c=state.courts.find(x=>x.id===id); if(!c)return;
+  if(isChal(c) && !chalStop()) return;
   if(c.seats.some(x=>x)){ if(!confirm("Remove this court and send its players back to the queue?"))return; c.seats.forEach(pid=>{if(pid)enqueue(pid);}); }
   state.courts=state.courts.filter(x=>x.id!==id); commit();
 }
 function startCourt(c){
+  if(isChal(c)){ chalStart(); return; }
   const gq=queueGroups(), g=gq.groups[0];
   if(!g){ audit("startCourt-FAILED","no legal group of 4 · "+cname(c)); toast("No group of 4 is ready"); return; }
   pushUndo();
@@ -2547,6 +2584,172 @@ function startCourt(c){
   state.manualSig=null;                          // arrangement consumed; remaining groups go back to level-legal
   c.seats=[g[0],g[1],g[2],g[3]]; c.started=Date.now(); commit();
 }
+/* ---------- challenge court ----------
+   One court can be the challenge court. Fixed pairs sign up for it and wait in a line of their own, apart from the
+   normal queue: a player is in one or the other, never both. The winners stay on, the losers go to the back of the
+   challenge line, and the first pair to CHAL_GOAL wins is the champion. Wins add up; they need not be in a row.
+   Wins are never stored: they are counted from the game log (g.ch = which race the game belonged to), so fixing a
+   recorded game or an Undo always leaves the race right, and a pair that leaves and comes back keeps its wins. */
+const CHAL_GOAL=7;
+function chalFresh(courtId){ return {courtId:courtId||null, round:1, seq:1, teams:[], line:[], holder:null}; }
+function chal(){ const c=state.chal; if(!c||typeof c!=="object"||!Array.isArray(c.teams)||!Array.isArray(c.line)) state.chal=chalFresh(); return state.chal; }
+function isChal(c){ return !!c && chal().courtId===c.id; }
+function chalCourt(){ const id=chal().courtId; return id ? state.courts.find(c=>c.id===id)||null : null; }
+function chalTeam(id){ return id ? chal().teams.find(t=>t.ids.includes(id))||null : null; }
+function chalById(tid){ return chal().teams.find(t=>t.id===tid)||null; }
+function chalPlaying(t){ const c=chalCourt(); return !!(c && t && t.ids.some(id=>c.seats.includes(id))); }
+function chalKey(ids){ return ids.slice().sort().join("|"); }
+function chalNames(ids){ return ids.map(nm).join(" & "); }
+/* Every pair's record in one race: key -> {ids, names, wins, losses}. */
+function chalTally(log,round){
+  const m={}; (log||[]).forEach(g=>{ if(g.ch!==round) return;
+    [[g.w,"wins"],[g.l,"losses"]].forEach(([side,k])=>{ const ids=side.map(x=>x.id), key=chalKey(ids);
+      const e=m[key]=m[key]||{ids,wins:0,losses:0}; e.names=side.map(x=>x.name); e[k]++; }); });
+  return m;
+}
+function chalWins(ids){ const e=chalTally(state.log,chal().round)[chalKey(ids)]; return e?e.wins:0; }
+/* The champions in a log, one per finished race, oldest first. Works for tonight and for a saved night. */
+function chalChampions(log){
+  const rounds=[...new Set((log||[]).map(g=>g.ch).filter(Boolean))].sort((a,b)=>a-b);
+  return rounds.map(r=>Object.values(chalTally(log,r)).find(e=>e.wins>=CHAL_GOAL)).filter(Boolean);
+}
+function chalChamp(){ return Object.values(chalTally(state.log,chal().round)).find(e=>e.wins>=CHAL_GOAL)||null; }
+function chalChampText(e){ return e.ids.map((id,i)=>P(id)?nm(id):e.names[i]).join(" & "); }
+/* The first two pairs in line whose players are both free (someone may still be finishing a normal game). */
+function chalNext(){
+  if(chalChamp()) return null;
+  const r=chal().line.map(chalById).filter(t=>t && !t.ids.some(onCourt));
+  return r.length>=2 ? r.slice(0,2) : null;
+}
+function playCourts(){ return (state.courts||[]).filter(c=>!isChal(c)); }     // the courts the normal queue feeds
+/* A pair leaves the challenge: whoever is still checked in goes to the normal queue (after their game, if playing). */
+function chalDrop(t){
+  const ch=chal(); ch.teams=ch.teams.filter(x=>x!==t); ch.line=ch.line.filter(x=>x!==t.id); if(ch.holder===t.id) ch.holder=null;
+  t.ids.forEach(id=>{ if(inPlay(id)) joinQueue(id); });
+}
+function chalMake(cid){
+  const c=state.courts.find(x=>x.id===cid); if(!c||chalCourt()) return;
+  if(c.seats.some(x=>x)){ toast("Finish the game on that court first"); return; }
+  pushUndo(); chal().courtId=cid; audit("challengeOn", cname(c));
+  commit(); toast("👑 "+cname(c)+" is the challenge court — first pair to "+CHAL_GOAL+" wins");
+}
+function chalStop(){
+  const c=chalCourt(), ch=chal(); if(!c) return false;
+  if(c.seats.some(x=>x)){ toast("Finish or cancel the challenge game first"); return false; }
+  if(ch.teams.length && !confirm("End the challenge court?\n\nIts "+ch.teams.length+" pair"+(ch.teams.length===1?" goes":"s go")+" back to the normal queue.")) return false;
+  pushUndo(); audit("challengeOff", cname(c)+" · "+ch.teams.length+" pairs back to the queue");
+  ch.courtId=null; ch.teams.slice().forEach(chalDrop);
+  commit(); toast("Challenge court ended"); return true;
+}
+function chalJoin(a,b){
+  if(a===b || !chalCourt() || ![a,b].every(id=>inPlay(id)&&!chalTeam(id))) return false;
+  pushUndo(); const ch=chal();
+  [a,b].forEach(id=>{ freeGroupOf(id); if(P(id).partner && P(id).partner!==a && P(id).partner!==b) pairOff(id); dequeueId(id); });
+  state.qlocked=(state.qlocked||[]).filter(id=>id!==a&&id!==b);
+  const t={id:"t"+(ch.seq=(ch.seq||1)+1), ids:[a,b]}; ch.teams.push(t); ch.line.push(t.id);
+  audit("challengeJoin", nmsafe(a)+" & "+nmsafe(b));
+  commit(); return true;
+}
+function chalLeave(tid){
+  const t=chalById(tid); if(!t) return;
+  if(chalPlaying(t)){ toast("They're on court — finish or cancel the game first"); return; }
+  pushUndo(); audit("challengeLeave", t.ids.map(nmsafe).join(" & ")); const who=chalNames(t.ids);
+  chalDrop(t); commit(); toast(who+" are back in the normal queue");
+}
+function chalStart(){
+  const c=chalCourt(), n=chalNext(); if(!c||c.seats.some(x=>x)) return;
+  if(!n){ toast(chalChamp()?"There's a champion — start a new race first":"The challenge needs two pairs who are free"); return; }
+  pushUndo(); const ch=chal();
+  audit("challengeStart", cname(c)+": "+n.map(t=>t.ids.map(nmsafe).join(" & ")).join(" vs "));
+  ch.line=ch.line.filter(id=>id!==n[0].id&&id!==n[1].id);
+  c.seats=[...n[0].ids,...n[1].ids]; c.started=Date.now(); commit();
+}
+/* Take the two pairs off the challenge court. Each goes to the front or back of the line as given; a pair with
+   someone who has left meanwhile is broken up. */
+function chalClear(c,front,back){
+  const ch=chal(); c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false;
+  ch.line=[...front.map(t=>t.id), ...ch.line, ...back.map(t=>t.id)];
+  [...front,...back].forEach(t=>{ if(!t.ids.every(inPlay)) chalDrop(t); });
+}
+/* Called by finishGame once the result is in the log. */
+function chalFinish(c,winners,losers){
+  const w=chalTeam(winners[0]), l=chalTeam(losers[0]);
+  chal().holder=w?w.id:null; chalClear(c, w?[w]:[], l?[l]:[]);
+  const champ=chalChamp(), n=chalWins(winners); if(champ) audit("challengeChampion", winners.map(nmsafe).join(" & ")+" · "+n+" wins");
+  commit(); toast(champ ? "🏆 "+chalNames(winners)+" are the challenge champions!" : chalNames(winners)+": "+n+" of "+CHAL_GOAL+" wins — they stay on");
+}
+/* A new race: everyone starts again at 0. The champions, if there are any, go to the back of the line. */
+function chalRace(){
+  const ch=chal(), champ=chalChamp(), c=chalCourt(); if(!c) return;
+  if(c.seats.some(x=>x)){ toast("Finish or cancel the challenge game first"); return; }
+  if(!champ && !confirm("Restart the race?\n\nEvery pair goes back to 0 wins. The games stay in the log.")) return;
+  pushUndo(); ch.round=(ch.round||1)+1; ch.holder=null;
+  if(champ){ const t=ch.teams.find(x=>chalKey(x.ids)===chalKey(champ.ids)); if(t) ch.line=ch.line.filter(id=>id!==t.id).concat([t.id]); }
+  audit("challengeRace","race "+ch.round); commit(); toast("New race — first to "+CHAL_GOAL+" wins");
+}
+/* ----- adding a pair ----- */
+let chalPick=[], chalSearch="";
+function openChal(){ chalPick=[]; chalSearch=""; $("chalSearch").value=""; $("chalModal").classList.remove("hidden"); renderChalPick(); $("chalSearch").focus(); }
+function closeChal(){ $("chalModal").classList.add("hidden"); }
+function chalFree(){ return Object.values(state.players).filter(p=>inPlay(p.id)&&!chalTeam(p.id)).sort((a,b)=>a.name.localeCompare(b.name)); }
+function renderChalPick(){
+  const free=chalFree(), ok=new Set(free.map(p=>p.id)), q=chalSearch.trim().toLowerCase();
+  chalPick=chalPick.filter(id=>ok.has(id));
+  const list=free.filter(p=>!q||p.name.toLowerCase().includes(q));
+  $("chalList").innerHTML=list.length ? list.map(p=>{ const on=chalPick.includes(p.id);
+    return `<div class="sitem ${on?'on':''} ${chalPick.length>=2&&!on?'off':''}" data-chal="pick:${p.id}">${on?'✓':'＋'} ${esc(p.name)}<span class="sg">${onCourt(p.id)?'<b class="sgon">on court</b> · ':''}${p.grp?'in a set game · ':''}${p.partner&&P(p.partner)?'🔗 '+esc(nm(p.partner))+' · ':''}${showCats()?lvlShort(p.level):''}</span></div>`; }).join("")
+    : '<div class="qempty">No players match — they need to be checked in, with a category.</div>';
+  $("chalPicks").innerHTML=chalPick.map(id=>`<span class="spick">${esc(nm(id))}<button data-chal="pick:${id}" title="Remove">✕</button></span>`).join("");
+  $("chalCount").textContent=chalPick.length+" of 2 selected";
+  $("chalGo").disabled=chalPick.length!==2; $("chalGo").style.opacity=chalPick.length===2?"1":".5";
+}
+function chalToggle(id){
+  if(chalPick.includes(id)) chalPick=chalPick.filter(x=>x!==id);
+  else if(chalPick.length>=2){ toast("A pair is two players — remove one first"); return; }
+  else { chalPick.push(id); const pt=P(id)&&P(id).partner; if(pt && chalPick.length===1 && inPlay(pt) && !chalTeam(pt)) chalPick.push(pt); }   // a fixed pair comes together
+  renderChalPick();
+}
+function chalAdd(){
+  if(chalPick.length!==2) return;
+  const who=chalNames(chalPick);
+  if(!chalJoin(chalPick[0],chalPick[1])){ toast("Those two can't join right now"); renderChalPick(); return; }
+  chalPick=[]; chalSearch=""; $("chalSearch").value=""; renderChalPick(); toast("👑 "+who+" joined the challenge line");
+}
+function chalAct(s){
+  const i=s.indexOf(":"), act=i<0?s:s.slice(0,i), arg=i<0?"":s.slice(i+1);
+  ({make:()=>chalMake(arg), start:chalStart, add:openChal, leave:()=>chalLeave(arg), race:chalRace, stop:chalStop, pick:()=>chalToggle(arg)}[act]||(()=>{}))();
+}
+/* ----- drawing it ----- */
+function chalScore(ids){ const w=chalWins(ids); return `<span class="chalw" title="${w} of ${CHAL_GOAL} wins">${w}<i>/${CHAL_GOAL}</i></span>`; }
+/* The line under the challenge court's name while a game is on: who has how many wins. */
+function chalBar(c){ const a=c.seats.slice(0,2), b=c.seats.slice(2); return `<div class="chalbar"><span>First to ${CHAL_GOAL} wins</span><span>${chalScore(a)} <i>vs</i> ${chalScore(b)}</span></div>`; }
+/* The challenge court between games. */
+function chalIdle(c){
+  const champ=chalChamp(), n=chalNext(), ad=isAdmin(), big='class="btn-accent" style="padding:12px 22px"'; let inner;
+  if(champ) inner=`<div class="chalchamp"><small>🏆 Challenge champions</small><b>${esc(chalChampText(champ))}</b><span>${champ.wins} wins</span></div>`+(ad?`<button ${big} data-chal="race">Start a new race</button>`:"");
+  else if(n) inner=`<p>Next: <b>${esc(chalNames(n[0].ids))}</b> (${chalWins(n[0].ids)}) vs <b>${esc(chalNames(n[1].ids))}</b> (${chalWins(n[1].ids)})${chal().holder===n[0].id?`<br><span class="chalstay">👑 ${esc(chalNames(n[0].ids))} stay on</span>`:""}</p>`+(ad?`<button ${big} data-chal="start">Start game</button>`:"");
+  else inner=`<p>${chal().line.length>=2?"Waiting for challengers to finish their game":"Waiting for two pairs to challenge"}</p>`+(ad?`<button ${big} data-chal="add">＋ Add pair</button>`:"");
+  return `<div class="cidle">${inner}</div><div class="cfoot">${ad?`<button class="btn-ghost btn-sm" data-chal="stop" title="Make this a normal court again; the pairs go back to the normal queue">End challenge</button><button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button>`:""}</div>`;
+}
+/* Pairs in the order they stand: on court first, then the line. */
+function chalOrder(){ const ch=chal(); return ch.teams.filter(chalPlaying).concat(ch.line.map(chalById).filter(Boolean)); }
+function renderChal(){
+  const el=$("chalBox"); if(!el) return; const c=chalCourt(); el.hidden=!c; if(!c){ el.innerHTML=""; return; }
+  const ad=isAdmin(), ch=chal(); let k=0;
+  const rows=chalOrder().map(t=>{ const on=chalPlaying(t), busy=!on&&t.ids.some(onCourt), n=on?"▶":++k;
+    return `<div class="chalrow${on?' on':''}"><span class="qnum">${n}</span><div class="chaln">${esc(chalNames(t.ids))}${on?'<small>On court</small>':busy?'<small>Finishing a normal game</small>':ch.holder===t.id&&!chalChamp()?'<small>👑 Staying on</small>':''}</div>${chalScore(t.ids)}${ad&&!on?`<button class="rx" data-chal="leave:${t.id}" title="Leave the challenge — back to the normal queue" aria-label="Remove ${esc(chalNames(t.ids))} from the challenge">✕</button>`:''}</div>`; }).join("");
+  el.innerHTML=`<div class="chalhd"><b>👑 Challenge queue</b><span class="hint">First to ${CHAL_GOAL} wins</span>${ad?`<span class="chalbtn">${chalOrder().some(t=>chalWins(t.ids))&&!chalChamp()?'<button class="btn-ghost btn-sm" data-chal="race" title="Every pair back to 0 wins">Restart</button>':''}<button class="btn-ghost btn-sm" data-chal="add">＋ Add pair</button></span>`:""}</div>`
+    +(rows||'<div class="hint chalnone">No pairs yet.</div>');
+}
+/* For players on their phones: the same line on the live page, with where each player stands for find-your-name. */
+function chalLive(){
+  if(!chalCourt()) return ""; let k=0;
+  const rows=chalOrder().map(t=>{ const on=chalPlaying(t), n=on?"▶":++k;
+    if(!on) t.ids.forEach(id=>{ if(P(id) && !onCourt(id)) lvWhere[nm(id).toLowerCase()]={kind:"chal",pos:n,wins:chalWins(t.ids)}; });
+    return `<div class="chalrow${on?' on':''}"><span class="qnum">${n}</span><div class="chaln">${t.ids.map(id=>`<span class="lv-n" data-lvname="${esc(nm(id).toLowerCase())}">${esc(nm(id))}</span>`).join(" &amp; ")}${on?'<small>On court</small>':''}</div>${chalScore(t.ids)}</div>`; }).join("");
+  return `<div class="lv-h" style="margin-top:20px"><h3>👑 Challenge queue</h3><span class="lv-count">First to ${CHAL_GOAL} wins</span></div><div class="chalq chalq-live">${rows||'<div class="hint chalnone">No pairs yet.</div>'}</div>`;
+}
+
 /* ---------- final score ----------
    Reclub (and through it DUPR) wants both teams' points, not just who won. Tapping the winning team opens a
    small score prompt: the winners' points default to the last total used tonight, the cursor sits on the losers'
@@ -2613,7 +2816,7 @@ function finishGame(c,winTeam,score){
   (state.log=state.log||[]).push({ t:Date.now(), lvl:seatsLabel(c.seats),   // game-by-game record for history
     ms:(ran>0 && ran<24*3600e3) ? ran : 0,
     w:winners.map(id=>({id,name:nm(id)})), l:losers.map(id=>({id,name:nm(id)})),
-    ...(score?{ws:score.ws,ls:score.ls}:{}), ...(c.dupr?{dupr:true}:{}) }); // points as played; absent when nobody kept score
+    ...(score?{ws:score.ws,ls:score.ls}:{}), ...(c.dupr?{dupr:true}:{}), ...(isChal(c)?{ch:chal().round}:{}) }); // points as played; absent when nobody kept score
   const four=[...winners,...losers];
   const endedAt=Date.now();
   four.forEach(id=>{ const p=P(id); if(p) p.waitSince=endedAt; });   // playing is the only thing that restarts the wait clock
@@ -2624,8 +2827,9 @@ function finishGame(c,winTeam,score){
     const members=Object.values(state.players).filter(p=>p.grp===g);
     if(members.every(p=>four.includes(p.id))) members.forEach(p=>{ p.grp=null; });
   });
+  if(isChal(c)){ chalFinish(c,winners,losers); return; }               // the challenge has its own line
   let together=false;
-  if(c.again && four.every(inPlay)){ state.grpSeq=(state.grpSeq||0)+1; const gid="g"+state.grpSeq; four.forEach(id=>P(id).grp=gid); c.again=false; together=true; }
+  if(c.again && four.every(id=>inPlay(id)&&!chalTeam(id))){ state.grpSeq=(state.grpSeq||0)+1; const gid="g"+state.grpSeq; four.forEach(id=>P(id).grp=gid); c.again=false; together=true; }
   else c.again=false;
   // Back to queue: Play-again keeps WWLL so the locked foursome stays a block.
   // Otherwise enqueue, break up the foursome so they are not one contiguous rematch chunk, and only then
@@ -2662,7 +2866,7 @@ function skipTime(){
   audit("skipTime","+"+TEST_SKIP_MIN+" min (testing)");
   commit(); toast("⏩ "+TEST_SKIP_MIN+" minutes passed (testing)");
 }
-function clearCourt(c){ pushUndo(); audit("clearCourt", cname(c)+": "+c.seats.filter(Boolean).map(nmsafe).join(", ")); c.again=false; c.dupr=false; c.seats.forEach(id=>{if(id)enqueue(id);}); c.seats=[null,null,null,null]; c.started=null; commit(); }
+function clearCourt(c){ pushUndo(); audit("clearCourt", cname(c)+": "+c.seats.filter(Boolean).map(nmsafe).join(", ")); if(isChal(c)){ chalClear(c,[chalTeam(c.seats[0]),chalTeam(c.seats[2])].filter(Boolean),[]); commit(); return; } c.again=false; c.dupr=false; c.seats.forEach(id=>{if(id)enqueue(id);}); c.seats=[null,null,null,null]; c.started=null; commit(); }
 /* Play again has no button any more; dev/queue-check.js still switches it on to test held foursomes. */
 function toggleAgain(c){ c.again=!c.again; audit("playAgain", cname(c)+": "+(c.again?"ON":"off")); commit(); }
 /* A DUPR game is marked per court, off by default, and the mark lasts for that one game only: it goes
@@ -2759,6 +2963,7 @@ async function startOP(opts){
   Object.values(state.players).forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.grp=null;p.pg=0;p.partner=null;p.waitSince=now;p.checkedInAt=p.in?now:null;p.benched=false;p.benchedAt=null;p.benchMs=0; });
   state.games=0; state.log=[];
   state.courts.forEach(c=>{ c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false; });
+  state.chal=chalFresh(chal().courtId);                               // same challenge court, no pairs, a new race
   state.queue=Object.keys(state.players).filter(inPlay);              // fresh line-up of the checked-in, in the order players were added
   state.qlocked=[]; state.manualSig=null; state.locked=false; state.frontPinned=[];   // last night's locks, pins and drags don't carry over
   try{ undoStack.length=0; }catch(e){}                              // Undo must not reach back into the previous session
@@ -2865,23 +3070,24 @@ async function endOP(){
   state.history.unshift({ id:sid, name:state.session.name||"", startedAt:state.session.startedAt, endedAt:Date.now(), games:state.games, players:standings(), log:(state.log||[]).slice(), checkins, photos:[] });
   state.session={active:false,startedAt:null};
   Object.values(state.players).forEach(p=>{ p.in=false; p.benched=false; });   // the night is over: everyone is checked out
+  state.chal=chalFresh(chal().courtId);
   state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
   audit("endOpenPlay", state.history[0]?state.history[0].name+" · "+state.history[0].games+" games":"", sid);
   commit(); openSessionPage(sid); openPodium(sid); toast("Open play ended — saved to history");
 }
 async function toggleOP(){ if(!(await requireAdmin())) return; state.session.active ? endOP() : openStartChooser(); }
 let undoStack=[];
-function pushUndo(withHistory){ try{ const snap={players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
+function pushUndo(withHistory){ try{ const snap={players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[],chal:chal()}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
 function undo(){
   if(!undoStack.length){ toast("Nothing to undo"); return; }
   audit("undo","reverted last action");
   const s=JSON.parse(undoStack.pop());
   state.players=s.players; state.queue=s.queue; state.courts=s.courts; state.games=s.games; state.log=s.log; state.manualSig=s.manualSig; state.challenge=s.challenge; state.locked=s.locked;
-  state.qlocked=s.qlocked; state.frontPinned=s.frontPinned;   // the 🔒 locks and held groups belong to that line
+  state.qlocked=s.qlocked; state.frontPinned=s.frontPinned; if(s.chal) state.chal=s.chal;   // the 🔒 locks and held groups belong to that line
   if(s.history) state.history=s.history;                    // a history edit snapshots the saved sessions too
   commit(); refreshHistoryViews(); toast("Undone");
 }
-function startMixedGame(c){                       // escape hatch: play stranded players across tiers
+function startMixedGame(c){ if(isChal(c)) return;                       // escape hatch: play stranded players across tiers
   const lo=queueGroups().leftovers.slice().sort((a,b)=>effGames(a)-effGames(b));
   if(lo.length<4){ toast("Not enough waiting players for a mixed game"); return; }
   const g=lo.slice(0,4);
@@ -3129,6 +3335,7 @@ function applyRsvpNames(j){
     added++;
   });
   // nobody from the previous night may linger in the queue, on a court, or in a lock
+  state.chal=chalFresh(chal().courtId);
   state.queue=Object.keys(state.players).filter(inPlay);               // only the ones already checked in
   state.courts.forEach(c=>{ c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false; });
   state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
@@ -3387,7 +3594,7 @@ function groupStillComing(gid, exceptId){
 }
 function setupEligible(){
   return Object.values(state.players)
-    .filter(p=>p.level && (p.in||onCourt(p.id)))                      // here tonight, with a category
+    .filter(p=>p.level && (p.in||onCourt(p.id)) && !chalTeam(p.id))                      // here tonight, with a category
     .sort((a,b)=> (onCourt(a.id)?1:0)-(onCourt(b.id)?1:0) || effGames(a.id)-effGames(b.id) || a.name.localeCompare(b.name));
 }
 function renderSetup(){
@@ -3492,7 +3699,7 @@ function confirmSetup(){
 let ciSid="live";
 function ciEntries(){
   if(ciSid==="live"){
-    const st=p=>onCourt(p.id)?'<span class="pst court">On court</span>':(state.queue.includes(p.id)?'<span class="pst q">In queue</span>':(p.in||p.benched?'<span class="pst">Bench</span>':'<span class="pst">Left</span>'));
+    const st=p=>onCourt(p.id)?'<span class="pst court">On court</span>':chalTeam(p.id)?'<span class="pst q">Challenge</span>':(state.queue.includes(p.id)?'<span class="pst q">In queue</span>':(p.in||p.benched?'<span class="pst">Bench</span>':'<span class="pst">Left</span>'));
     return Object.values(state.players).filter(p=>p.in||p.benched||p.games>0).map(p=>({name:p.name, at:p.checkedInAt||0, games:p.games, status:st(p), benched:!!p.benched, benchMs:benchTime(p)}));
   }
   const sess=(state.history||[]).find(h=>String(h.id)===String(ciSid)); if(!sess) return null;
@@ -3581,8 +3788,8 @@ function openSessionPage(id){
   syncAdminUI();
 }
 /* ---------- live page: courts now + who's next ----------
-   Players watching on their phones want one answer: am I next? Next up is the fixed four who take the next
-   open court. The group after that is the likely matchup; further back the line-up can still re-level. */
+   Players watching on their phones want one answer: am I next? Only locked matches are shown as matches;
+   everyone else is listed as waiting, longest wait first, so nobody counts on a line-up that can still change. */
 let lvWhere={};   // lowercased name -> where that player stands right now, for the find-your-name answer
 function lvRow(id,num){
   const p=P(id); if(!p) return "";
@@ -3599,39 +3806,40 @@ function liveQueueBlock(){
     // One shape for every court: two teams facing each other. Team colours match the queue below.
     const side=(a,b,cls)=>`<div class="lv-side${cls}">${[a,b].map(id=>`<span class="lv-n" data-lvname="${esc(nm(id).toLowerCase())}">${esc(nm(id))}</span>`).join("")}</div>`;
     const match=ids=>`<div class="lv-match">${side(ids[0],ids[1],"")}<span class="lv-vs">vs</span>${side(ids[2],ids[3]," b")}</div>`;
+    if(isChal(c) && !active){ const champ=chalChamp(), n=chalNext();
+      return `<div class="lv-court open"><div class="lv-ch"><b>${name}</b><span class="badge chal">👑 Challenge</span></div>`+(champ?`<div class="chalchamp" style="margin:0;text-align:center"><small>🏆 Challenge champions</small><b>${esc(chalChampText(champ))}</b><span>${champ.wins} wins</span></div>`:n?match([...n[0].ids,...n[1].ids]):`<div class="lv-wait">Waiting for challengers</div>`)+`</div>`; }
     if(!active){
-      const g=preview.shift();
+      const nx=preview.shift(), g=nx&&isLockedMatch(nx)?nx:null;
       const first=preview.length===groups.length-1;
       return `<div class="lv-court open"><div class="lv-ch"><b>${name}</b><span class="badge open">Open</span>${g?`<span class="lv-when">${first?"Starting next":"After that"}</span>`:""}</div>`
-        + (g?match(g):`<div class="lv-wait">Waiting for 4 players</div>`) + `</div>`;
+        + (g?match(g):`<div class="lv-wait">${nx?NOT_LOCKED:"Waiting for 4 players"}</div>`) + `</div>`;
     }
     c.seats.forEach(id=>{ if(P(id)) lvWhere[P(id).name.toLowerCase()]={kind:"court",court:c.name||('Court '+(idx+1))}; });
-    return `<div class="lv-court live"><div class="lv-ch"><b>${name}</b><span class="badge live">Live</span><span class="timer" data-timer="${c.started||''}">${c.started?fmt(Date.now()-c.started):'—:—'}</span></div>${match(c.seats)}</div>`;
+    return `<div class="lv-court live"><div class="lv-ch"><b>${name}</b>${isChal(c)?`<span class="badge chal">👑 Challenge</span>`:`<span class="badge live">Live</span>`}<span class="timer" data-timer="${c.started||''}">${c.started?fmt(Date.now()-c.started):'—:—'}</span></div>${isChal(c)?chalBar(c):""}${match(c.seats)}</div>`;
   }).join("");
-  const openCourts=state.courts.filter(c=>!c.seats.every(x=>x)).length;
-  let n=0, qhtml="";
+  let qhtml="", shown=0;
+  const waiting=leftovers.slice();
   groups.forEach((g,gi)=>{
+    if(!isLockedMatch(g)){ waiting.push(...g); return; }
+    shown++; let n=gi*4;
     const tag=gi===0?'▶ Next up':gi===1?'Up after that':'Later · '+(gi+1);
-    g.forEach(id=>{ if(P(id)) lvWhere[P(id).name.toLowerCase()]={kind:"group",gi,pos:state.queue.indexOf(id)+1}; });
-    const badge = isFixed(g) ? '<span class="lv-fixed">Fixed</span>' : (gi<=1?'<span class="lvg-note">likely</span>':'');
-    qhtml+=`<div class="lvg ${gi===0?'next':gi>1?'later':''}"><div class="lvg-h"><span class="lvg-t">${tag}</span>${badge}</div>
+    g.forEach(id=>{ if(P(id)) lvWhere[P(id).name.toLowerCase()]={kind:"group",gi}; });
+    qhtml+=`<div class="lvg ${gi===0?'next':''}"><div class="lvg-h"><span class="lvg-t">${tag}</span><span class="lv-fixed">Locked</span></div>
       <div class="lvt">${lvRow(g[0],++n)}${lvRow(g[1],++n)}</div><div class="lv-vs">vs</div><div class="lvt b">${lvRow(g[2],++n)}${lvRow(g[3],++n)}</div></div>`;
   });
-  if(leftovers.length){
-    leftovers.forEach(id=>{ if(P(id)) lvWhere[P(id).name.toLowerCase()]={kind:"leftover"}; });
-    qhtml+=`<div class="lvg leftover"><div class="lvg-h"><span class="lvg-t">Waiting for a match</span></div>${leftovers.map(id=>lvRow(id,'·')).join("")}</div>`;
+  if(waiting.length){
+    waiting.forEach(id=>{ if(P(id)) lvWhere[P(id).name.toLowerCase()]={kind:"leftover"}; });
+    qhtml+=`<div class="lvg leftover"><div class="lvg-h"><span class="lvg-t">Waiting · match not set yet</span></div>${byWait(waiting).map(id=>lvRow(id,'·')).join("")}</div>`;
   }
   if(!groups.length&&!leftovers.length) qhtml='<div class="hint">Nobody is waiting right now.</div>';
-  const note = !groups.length ? ""
-    : pinnedGroups()>0
-      ? `Next up is fixed — those four take the next open court${openCourts?" now":""}. The groups after are the likely line-up and can still change as games end.`
-      : `The line-up is the plan for now. It re-shuffles after every game so everyone gets mixed in, so check back when a court frees up.`;
+  const chalHtml=chalLive();
+  const note = !waiting.length ? "" : (shown?"Only locked matches are shown. ":"No match is locked yet. ")+"Players still waiting will see their match here once it is locked.";
   return `<div class="sess-block lv-block"><div class="lv-h"><h3>🏟️ On the courts</h3></div><div class="lv-courts">${courts||'<div class="hint">No courts set up yet.</div>'}</div>
     <div class="lv-h" style="margin-top:20px"><h3>⏭ Who's next</h3><span class="lv-count">${state.queue.length} waiting</span></div>
     <input class="rsearch" data-qfind placeholder="🔍 Find your name…" autocomplete="off" aria-label="Find your name in the queue">
     <div class="lv-you" data-qanswer hidden></div>
     <div class="lv-queue">${qhtml}</div>
-    ${note?`<p class="hint lv-note">${note}</p>`:""}</div>`;
+    ${note?`<p class="hint lv-note">${note}</p>`:""}${chalHtml}</div>`;
 }
 /* Typing a name dims everyone else and, for a single match, answers the only question that matters: am I next? */
 function lvFind(inp){
@@ -3654,9 +3862,10 @@ function lvFind(inp){
       const who=(first&&first.closest(".lvq")?first.querySelector(".lvq-n").textContent:first?first.textContent:"You");
       let msg;
       if(w.kind==="court") msg=`🎾 ${who} is playing right now on ${w.court}.`;
-      else if(w.kind==="group"&&w.gi===0) msg=`▶ ${who} is in Next up — on the next open court.`;
-      else if(w.kind==="group") msg=`⏳ ${who} is #${w.pos} in line — ${w.gi} group${w.gi===1?"":"s"} ahead.`;
-      else if(w.kind==="leftover") msg=`⏳ ${who} is waiting for a matching group to form.`;
+      else if(w.kind==="group"&&w.gi===0) msg=`▶ ${who} is in Next up — on the next open court. The match is locked.`;
+      else if(w.kind==="group") msg=`⏳ ${who} is in a locked match — ${w.gi} group${w.gi===1?"":"s"} ahead.`;
+      else if(w.kind==="chal") msg=`👑 ${who} is #${w.pos} in the challenge queue, with ${w.wins} of ${CHAL_GOAL} wins.`;
+      else if(w.kind==="leftover") msg=`⏳ ${who} is waiting — their match is not set yet. It shows here once it is locked.`;
       else msg=`${who} is not in the queue right now.`;
       box.hidden=false; box.className="lv-you"+(w.kind==="group"&&w.gi===0?" hot":""); box.textContent=msg;
     }
@@ -3719,7 +3928,7 @@ async function renderSessionPage(id){
     ? ""
     : '<div class="sess-block"><h3>📷 Photos</h3><div class="photo-grid">'+photoHtml+addBtn+'</div></div>';
   $("sessBody").innerHTML=
-    '<div class="sess-hero"><p>'+(live?'<span class="htag live">Live</span> In progress · ':"")+(!live?fmtDate(s.endedAt)+' · ':"")+(s.games||0)+' game'+((s.games||0)===1?'':'s')+(s.endedAt&&s.startedAt?" · "+fmtDur(s.endedAt-s.startedAt):"")+(live?" · "+state.queue.length+" waiting":"")+(champ?" · 🏆 "+champ:"")+'</p></div>'+
+    '<div class="sess-hero"><p>'+(live?'<span class="htag live">Live</span> In progress · ':"")+(!live?fmtDate(s.endedAt)+' · ':"")+(s.games||0)+' game'+((s.games||0)===1?'':'s')+(s.endedAt&&s.startedAt?" · "+fmtDur(s.endedAt-s.startedAt):"")+(live?" · "+state.queue.length+" waiting":"")+(champ?" · 🏆 "+champ:"")+chalChampions(log).map(e=>" · 👑 Challenge champions: "+esc(e.names.join(" & "))).join("")+'</p></div>'+
     '<div class="sess-grid">'+
       ((live && liveShareState()==="unshared")
         ? '<div class="sess-warn"><span><b>This open play is only on this device.</b> Log in as admin here and it is published to the website, so anyone can follow the courts and the queue on their phone.</span></div>'
@@ -3759,6 +3968,7 @@ function courtById(id){ return state.courts.find(c=>c.id===id); }
 function parseSlot(s){ const p=s.split(":"); return p[0]==="court" ? {type:"court",courtId:p[1],seat:+p[2]} : {type:"queue",id:p[1]}; }
 function sameSlot(a,b){ return a.type===b.type && (a.type==="court" ? (a.courtId===b.courtId&&a.seat===b.seat) : a.id===b.id); }
 function doSwap(a,b){
+  if([a,b].some(x=>x.type==="court" && isChal(courtById(x.courtId)))){ toast("Challenge pairs can't be swapped"); return; }
   pushUndo();
   audit("dragSwap", (a.type==="court"?"court seat":"queue")+" "+nmsafe(a.id||"")+"  <->  "+(b.type==="court"?"court seat":"queue")+" "+nmsafe(b.id||""));
   if(a.type==="queue"&&b.type==="court"){ const t=a; a=b; b=t; }        // normalize: court first
@@ -3805,6 +4015,7 @@ function handleSwap(slot){
 function moveGame(fromId,toId){
   const a=courtById(fromId), b=courtById(toId);
   if(!a||!b||a===b||!a.seats.every(x=>x)){ render(); return; }
+  if(isChal(a)||isChal(b)){ toast("The challenge court keeps its own games"); render(); return; }
   const trade=b.seats.every(x=>x), game=c=>({seats:c.seats,started:c.started,again:!!c.again,dupr:!!c.dupr}), ga=game(a), gb=game(b);
   pushUndo();
   audit("moveGame", cname(a)+(trade?" <-> ":" -> ")+cname(b)+": "+ga.seats.map(nmsafe).join(", ")+(trade?" <-> "+gb.seats.map(nmsafe).join(", "):""));
@@ -3816,9 +4027,10 @@ function moveGame(fromId,toId){
 function renderCourts(){
   const gq=queueGroups(); const preview=gq.groups.slice(); const strandable=gq.leftovers.length>=4;  // stranded players who can't form a tier-legal group
   $("courts").innerHTML=state.courts.map((c,idx)=>{
-    const active=c.seats.every(x=>x), canMove=active && isAdmin() && state.courts.length>1;
+    const active=c.seats.every(x=>x), ch=isChal(c), canMove=active && !ch && isAdmin() && state.courts.length>1;
     let head=`<div class="chead"${canMove?` draggable="true" data-gamedrag="${c.id}" title="Drag this bar onto another court to move the whole game"`:""}><b class="cname"${isAdmin()?` data-cname="${c.id}" title="Click to rename"`:""}>${esc(c.name||('Court '+(idx+1)))}</b>`;
-    if(active && showCats()){ const set=[...new Set(c.seats.map(id=>P(id).level))]; const lab=seatsLabel(c.seats);
+    if(ch) head+=`<span class="badge chal">👑 Challenge</span>`;
+    else if(active && showCats()){ const set=[...new Set(c.seats.map(id=>P(id).level))]; const lab=seatsLabel(c.seats);
       const bc=set.length>1?'mix':lvlCls(set[0]);
       head+=isBridge(c.seats) ? `<span class="badge ${bc}" title="Mixed levels, teams kept even: High Int + Novice on each side, or Novice + High Int against two Low Ints after a ${BRIDGE_WAIT_MIN}-minute wait — only when no game of neighbouring levels could be made">⏳ ${lab}</span>` : `<span class="badge ${bc}">${lab}</span>`; }
     else if(active){ head+=`<span class="badge live">Live</span>`; }
@@ -3830,7 +4042,7 @@ function renderCourts(){
     let body;
     if(active){
       const st=i=>{const sw=selSwap&&selSwap.type==='court'&&selSwap.courtId===c.id&&selSwap.seat===i;
-        return `<div class="player${sw?' selsw':''}" ${isAdmin()?'draggable="true" data-swap="court:'+c.id+':'+i+'"':''}><span class="pip"></span>${esc(nm(c.seats[i]))}<span style="margin-left:auto"></span>${chip(c.seats[i])}</div>`;};
+        return `<div class="player${sw?' selsw':''}" ${isAdmin()&&!ch?'draggable="true" data-swap="court:'+c.id+':'+i+'"':''}><span class="pip"></span>${esc(nm(c.seats[i]))}<span style="margin-left:auto"></span>${chip(c.seats[i])}</div>`;};
       const winUI=isAdmin()
         ? `<div class="winprompt">
           <div class="winrow">
@@ -3841,17 +4053,19 @@ function renderCourts(){
         : `<div class="winprompt"><p>Game in progress — only the admin can pick the winner.</p></div>
         <div class="cfoot"></div>`;
       const ot=overtimeText(overtimeCls(c.started));
-      body=`${isAdmin()?`<div class="otnote" role="status">${ot}</div>`:""}<div class="net"><div class="team">${st(0)}${st(1)}</div><div class="vs">VS</div><div class="team">${st(2)}${st(3)}</div></div>${winUI}`;
-    }else{
+      body=`${isAdmin()?`<div class="otnote" role="status">${ot}</div>`:""}${ch?chalBar(c):""}<div class="net"><div class="team">${st(0)}${st(1)}</div><div class="vs">VS</div><div class="team">${st(2)}${st(3)}</div></div>${winUI}`;
+    }else if(ch) body=chalIdle(c);
+    else{
       const g=preview.shift();                   // distinct preview per open court
       let inner;
-      if(g){ inner=`<p>Next up${showCats()?' · <b>'+seatsLabel(g)+'</b>':''}: ${esc(g.map(nm).join(", "))}</p>`+(isAdmin()?repeatNote(g):"")+(isAdmin()?`<button class="btn-accent" data-start="${c.id}" style="padding:12px 22px">Start game</button>`:""); }
+      if(g && !isAdmin() && !isLockedMatch(g)) inner=`<p>${NOT_LOCKED}</p>`;
+      else if(g){ inner=`<p>Next up${showCats()?' · <b>'+seatsLabel(g)+'</b>':''}: ${esc(g.map(nm).join(", "))}</p>`+(isAdmin()?repeatNote(g):"")+(isAdmin()?`<button class="btn-accent" data-start="${c.id}" style="padding:12px 22px">Start game</button>`:""); }
       else if(strandable){ inner=`<p>No same-tier group can form — <b>${gq.leftovers.length}</b> players are stuck waiting.</p>`+(isAdmin()?`<button class="btn-accent" data-startmix="${c.id}" style="padding:12px 22px">⤢ Start mixed-tier game</button>`:""); }
       else{ inner=`<p>Waiting for 4 players in the queue</p>`+(isAdmin()?`<button class="btn-accent" disabled style="padding:12px 22px">Start game</button>`:""); }
       body=`<div class="cidle">${inner}</div>
-        <div class="cfoot">${isAdmin()?`<button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button>`:""}</div>`;
+        <div class="cfoot">${isAdmin()?`${chalCourt()?"":`<button class="btn-ghost btn-sm" data-chal="make:${c.id}" title="Pairs sign up and play here: winners stay on, first to ${CHAL_GOAL} wins">👑 Challenge court</button>`}<button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button>`:""}</div>`;
     }
-    return `<div class="court ${active?'live '+overtimeCls(c.started):''}" data-court="${c.id}">${head}${body}</div>`;
+    return `<div class="court ${ch?'chalc ':''}${active?'live '+overtimeCls(c.started):''}" data-court="${c.id}">${head}${body}</div>`;
   }).join("");
 }
 function qrow(id,num,wait){ const sw=selSwap&&selSwap.type==='queue'&&selSwap.id===id;
@@ -3867,14 +4081,16 @@ function renderTopWait(){
 }
 function renderQueue(){
   $("qCount").textContent=state.queue.length+" waiting";
-  renderSetGames();
+  renderSetGames(); renderChal();
   renderTopWait();
   if(!state.queue.length){ $("queue").innerHTML='<div class="qempty">No one queued — give players a category and check them in from the roster</div>'; return; }
   const {groups,leftovers,manual,fresh,readyAt}=queueGroups();
   restWake=readyAt||0;                             // the tick re-forms and fixes the next groups once those just off court have rested
   const at=readyAt?new Date(readyAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"";
   let n=0, html="";
+  const waiting=[];                                // for viewers: everyone whose match is not locked yet
   groups.forEach((grp,gi)=>{
+    if(!isAdmin() && !isLockedMatch(grp)){ waiting.push(...grp); n+=4; return; }
     const set=[...new Set(grp.map(id=>P(id).level))];
     const lc=set.length>1?'mix':lvlCls(set[0]);
     const lab=seatsLabel(grp);
@@ -3894,7 +4110,10 @@ function renderQueue(){
         <div class="qteam b">${qrow(grp[2],++n)}${qrow(grp[3],++n)}</div>
       </div>`;
   });
-  if(leftovers.length){
+  if(!isAdmin()){
+    waiting.push(...leftovers);
+    if(waiting.length) html+=`<div class="qgroup leftover"><div class="qghead"><span class="qgtag">Waiting · match not set yet</span></div>`+byWait(waiting).map(id=>qrow(id,'·',true)).join("")+`</div>`;
+  }else if(leftovers.length){
     html+=`<div class="qgroup leftover"><div class="qghead"><span class="qgtag">Waiting for a match</span></div>`
       + `<div class="hint" style="padding:0 3px 3px">${manual?"Not enough left for another group of 4.":(leftovers.length>=4?"Can't fill a tier-legal group — use “⤢ Start mixed-tier game” on an open court to let them play across tiers.":"Waiting for more compatible players in nearby tiers.")}</div>`
       + leftovers.map(id=>qrow(id,'·',true)).join("") + `</div>`;
@@ -3950,9 +4169,9 @@ function renderRoster(){
     const chkEl = isAdmin()
       ? `<button class="pill chk ${p.in?'sel':''}${p.level?'':' off'}" data-chk="${id}" title="${p.in?'Checked in — tap to check out':(p.level?'Check in — they join the queue':'Pick a category first, then check in')}">${p.in?'✓ In':'Check in'}</button>`
       : (p.in ? `<span class="pill chk sel">✓ In</span>` : "");
-    const pairBtn = (!isAdmin()||court) ? '' : `<button class="pill${p.partner?' sel':''}${selPair===id?' pairing':''}" data-pair="${id}" title="Lock as a fixed pair for the whole session">🔗</button>`;
+    const pairBtn = (!isAdmin()||court||chalTeam(id)) ? '' : `<button class="pill${p.partner?' sel':''}${selPair===id?' pairing':''}" data-pair="${id}" title="Lock as a fixed pair for the whole session">🔗</button>`;
     const pm = p.partner&&P(p.partner) ? ` <span class="pairm">🔗 ${esc(P(p.partner).name)}</span>` : "";
-    const oc = court ? ` <span class="oncourt">On court</span>` : "";
+    const oc = (court ? ` <span class="oncourt">On court</span>` : "")+(chalTeam(id) ? ` <span class="pairm" title="In the challenge queue with ${esc(chalNames(chalTeam(id).ids.filter(x=>x!==id)))}">👑</span>` : "");
     const inAt = (p.in&&p.checkedInAt) ? ` <span class="rintime" title="Checked in at ${fmtTime(p.checkedInAt)}">🕒 ${fmtTime(p.checkedInAt)}</span>` : "";   // when they arrived tonight
     const nameEl = isAdmin()
       ? `<span class="rnametext" data-rename="${id}" title="Click to rename">${esc(p.name)}</span>`
@@ -4153,6 +4372,7 @@ function glRow(g,i,editable){
   return '<div class="gl" data-names="'+esc(names)+'">'
     +'<span class="gln">'+(i+1)+'</span>'
     +'<div class="glmatch">'+glPair("win",g.w)+'<span class="gld">def.</span>'+glPair("lose",g.l)
+    +(g.ch?'<span class="glsc" title="Challenge court game">👑</span>':'')
     +(g.dupr?'<span class="glsc dupr" title="DUPR game">DUPR</span>':'')
     +(scoreText(g)?'<span class="glsc" title="Final score">'+scoreText(g)+'</span>'
                   :(editable?'<span class="glsc none" title="No score recorded — use ✎ to add it">no score</span>':''))+'</div>'
@@ -4200,7 +4420,7 @@ function renderBoard(){
   ids.sort((a,b)=>cmpStand(PP[a],PP[b]));
   const el=$("board");
   if(!ids.length){ el.innerHTML='<div class="qempty">No players yet — add some to the roster.</div>'; return; }
-  const pst=id=>onCourt(id)?'<span class="pst court">On court</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in||P(id).benched?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
+  const pst=id=>onCourt(id)?'<span class="pst court">On court</span>':chalTeam(id)?'<span class="pst q">Challenge</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in||P(id).benched?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
   el.innerHTML=`<table class="lb"><thead><tr><th>#</th><th>Player</th>${showCats()?'<th>Lvl</th>':''}<th>Status</th><th>Games</th><th>Wins</th><th>Losses</th><th>Win %</th><th title="Points for minus points against">+/−</th></tr></thead><tbody>`
     + (rk=>ids.map((id,i)=>{const p=PP[id];const medal=medalOf(rk[i],p);
         return `<tr class="${podiumClass(rk[i],p)}"><td class="rank">${medal}</td><td class="lname"><span class="edit" data-rename="${id}" title="Click to rename">${esc(p.name)}</span> <button class="rx phist" data-phist="${id}" title="Game history">📊</button></td><td style="text-align:left">${chip(id)}</td><td style="text-align:left">${pst(id)}</td><td>${p.games}</td><td class="w edit" data-editw="${id}" title="Click to edit wins">${p.wins}</td><td class="l edit" data-editl="${id}" title="Click to edit losses">${p.losses}</td><td>${p.games?winpct(p)+'%':'—'}</td>${diffCell(p)}</tr>`;}).join(""))(placeList(ids.map(id=>PP[id])))
@@ -4328,6 +4548,10 @@ SIDE_SECS.forEach(id=>{
 });
 $("setupBtn").addEventListener("click",()=>{ if(!isAdmin()) return; openSetup(); });
 $("setupClose").addEventListener("click",closeSetup);
+$("chalClose").addEventListener("click",closeChal);
+$("chalGo").addEventListener("click",chalAdd);
+$("chalSearch").addEventListener("input",e=>{ chalSearch=e.target.value; renderChalPick(); });
+$("chalModal").addEventListener("click",e=>{ if(e.target===$("chalModal")) closeChal(); });
 $("setupClear").addEventListener("click",()=>{ setupPick=[]; renderSetup(); });
 $("setupGo").addEventListener("click",confirmSetup);
 $("setupSearch").addEventListener("input",e=>{ setupSearch=e.target.value; renderSetup(); });
@@ -4449,12 +4673,13 @@ document.body.addEventListener("keydown",e=>{
 });
 
 document.body.addEventListener("click",e=>{
-  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-spick],[data-sdrop]");
+  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-spick],[data-sdrop],[data-chal]");
   if(!t)return;
   if(t.dataset.csv){exportSession(t.dataset.csv);return;}
   if(t.dataset.phist){openPlayerHistory(t.dataset.phist);return;}
   // Everything below changes live open-play state — admin only
   if(!isAdmin()){ toast("Admin only — use Admin login"); return; }
+  if(t.dataset.chal){chalAct(t.dataset.chal);return;}
   if(t.dataset.sdrop){setupToggle(t.dataset.sdrop);return;}
   if(t.dataset.spick){setupToggle(t.dataset.spick);return;}
   if(t.dataset.cancelset){cancelSetup(t.dataset.cancelset);return;}
@@ -4541,14 +4766,20 @@ function renderTv(){
   const n=state.courts.length;
   const courts=state.courts.map((c,i)=>{
     const name=esc(c.name||("Court "+(i+1)));
-    if(c.seats.every(x=>x)) return '<div class="tv-court live" data-tvcourt="'+esc(c.id)+'"><div class="tv-ch"><b>'+name+'</b><span class="tv-timer" data-timer="'+(c.started||"")+'">'+(c.started?fmt(Date.now()-c.started):"—:—")+'</span></div>'+tvMatch(c.seats)+'</div>';
-    const g=preview.shift();
-    return '<div class="tv-court open"><div class="tv-ch"><b>'+name+'</b><span class="tv-badge">OPEN</span>'+(g?'<span class="tv-when">Starting next</span>':'')+'</div>'+(g?tvMatch(g):'<div class="tv-wait">Waiting for players</div>')+'</div>';
+    const ch=isChal(c), tag=(a,b)=>ch?'<span class="tv-when">👑 '+chalWins(a)+' – '+chalWins(b)+'</span>':'';
+    if(ch && !c.seats.every(x=>x)){ const champ=chalChamp(), t=chalNext();
+      return '<div class="tv-court open"><div class="tv-ch"><b>'+name+'</b>'+(champ?'<span class="tv-when">🏆 Champions</span>':t?tag(t[0].ids,t[1].ids):'<span class="tv-when">👑 Challenge</span>')+'</div>'+(champ?'<div class="tv-match">'+tvTeam(champ.ids[0],champ.ids[1],"")+'</div>':t?tvMatch([...t[0].ids,...t[1].ids]):'<div class="tv-wait">Waiting for challengers</div>')+'</div>'; }
+    if(c.seats.every(x=>x)) return '<div class="tv-court live" data-tvcourt="'+esc(c.id)+'"><div class="tv-ch"><b>'+name+'</b>'+tag(c.seats.slice(0,2),c.seats.slice(2))+'<span class="tv-timer" data-timer="'+(c.started||"")+'">'+(c.started?fmt(Date.now()-c.started):"—:—")+'</span></div>'+tvMatch(c.seats)+'</div>';
+    const nx=preview.shift(), g=nx&&isLockedMatch(nx)?nx:null;
+    return '<div class="tv-court open"><div class="tv-ch"><b>'+name+'</b><span class="tv-badge">OPEN</span>'+(g?'<span class="tv-when">Starting next</span>':'')+'</div>'+(g?tvMatch(g):'<div class="tv-wait">'+(nx?NOT_LOCKED:"Waiting for players")+'</div>')+'</div>';
   }).join("");
-  const grp=(g,gi)=>{
-    const head='<div class="tv-gh">'+(gi===0?"Next up":"Up after that")+(g&&isFixed(g)?'<span class="tv-fixed">Fixed</span>':'')+'</div>';
-    return '<div class="tv-grp'+(gi===0?' first':'')+'">'+head+(g?tvMatch(g):'<div class="tv-wait">'+(gi===0?"Nobody waiting yet":"—")+'</div>')+'</div>';
+  const grp=(nx,gi)=>{
+    const g=nx&&isLockedMatch(nx)?nx:null;
+    const head='<div class="tv-gh">'+(gi===0?"Next up":"Up after that")+(g?'<span class="tv-fixed">Locked</span>':'')+'</div>';
+    return '<div class="tv-grp'+(gi===0?' first':'')+'">'+head+(g?tvMatch(g):'<div class="tv-wait">'+(nx?"Not locked yet":gi===0?"Nobody waiting yet":"—")+'</div>')+'</div>';
   };
+  const chLine=chalCourt()?chal().line.map(chalById).filter(Boolean).slice(0,2):null;      // the challenge line gets a card of its own
+  const chCard=chLine?'<div class="tv-grp"><div class="tv-gh">👑 Challenge · first to '+CHAL_GOAL+'</div>'+(chLine.length?chLine.map((t,i)=>'<span class="tv-fit">'+(i+1)+'. '+esc(chalNames(t.ids))+' · '+chalWins(t.ids)+'</span>').join(''):'<div class="tv-wait">No pairs waiting</div>')+'</div>':'';
   const pl=standings(), places=placeList(pl);
   const rows=pl.length ? pl.map((p,i)=>{ const d=p.scored?(p.diff||0):0;
       return '<tr class="'+podiumClass(places[i],p)+'"><td class="tv-rk">'+medalOf(places[i],p)+'</td><td class="tv-pn">'+esc(p.name)+'</td><td>'+p.wins+'–'+p.losses+'</td><td class="tv-g">'+p.games+'</td><td class="'+(d>0?'up':d<0?'dn':'')+'">'+diffText(p)+'</td></tr>'; }).join("")
@@ -4556,7 +4787,7 @@ function renderTv(){
   el.innerHTML=tvTop(true)
     +'<div class="tv-main"><section class="tv-left">'
       +'<h2 class="tv-h">On the courts</h2><div class="tv-courts" style="grid-template-columns:repeat('+Math.max(1,Math.min(n,3))+',minmax(0,1fr))">'+(courts||'<div class="tv-wait">No courts set up</div>')+'</div>'
-      +'<h2 class="tv-h next">Who\'s next <small>'+state.queue.length+' waiting</small></h2><div class="tv-next">'+grp(groups[0],0)+grp(groups[1],1)+'</div>'
+      +'<h2 class="tv-h next">Who\'s next <small>'+state.queue.length+' waiting</small></h2><div class="tv-next"'+(chCard?' style="grid-template-columns:repeat(3,minmax(0,1fr))"':'')+'>'+grp(groups[0],0)+grp(groups[1],1)+chCard+'</div>'
     +'</section><aside class="tv-right"><h2 class="tv-h">Standings <small>'+pl.length+' played</small></h2>'
       +'<div class="tv-stand" id="tvStand"><table class="tv-lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>G</th><th>+/−</th></tr></thead><tbody>'+rows+'</tbody></table></div></aside></div>'
     +(tvUnlocked?'':'<div class="tv-hint" data-tvact="unlock">Click anywhere for full screen and sound</div>');
