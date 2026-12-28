@@ -76,6 +76,7 @@ window.addEventListener("error",function(e){
   .wrap{
     --side-w: clamp(300px,28vw,420px);
     --queue-w: 300px;
+    --list-h: min(440px,50vh);          /* how tall the queue list gets before it scrolls; the leaderboard and roster follow it */
     padding:clamp(16px,2.5vw,36px);
     display:grid;
     gap:clamp(16px,2vw,28px);
@@ -223,6 +224,7 @@ window.addEventListener("error",function(e){
   .prec{margin-left:auto;font-size:.7rem;color:var(--muted);font-weight:600}
   .vs{text-align:center;color:var(--muted);font-weight:800;font-size:.8rem;letter-spacing:2px;padding:8px 0}
   .cfoot{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .cfoot.oneline{flex-wrap:nowrap;gap:6px;padding-left:12px;padding-right:12px} .cfoot.oneline button{white-space:nowrap;padding-left:8px;padding-right:8px}
   .cidle{padding:24px 16px;text-align:center;color:var(--muted)}
   .cidle p{margin:0 0 12px;font-size:.9rem}
   .hint{font-size:.72rem;color:var(--muted)}
@@ -235,8 +237,8 @@ window.addEventListener("error",function(e){
   /* queue */
   .qhead{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line)}
   .qhead .count{font-size:.72rem;color:var(--muted)}
-  .qlist{padding:9px;display:flex;flex-direction:column;gap:7px;min-height:56px;max-height:min(440px,50vh);overflow:auto}
-  @media(min-width:1600px){.qlist{max-height:min(560px,55vh)}}
+  .qlist{padding:9px;display:flex;flex-direction:column;gap:7px;min-height:56px;max-height:var(--list-h);overflow:auto}
+  @media(min-width:1600px){.wrap{--list-h:min(560px,55vh)}}
   .qempty{color:var(--muted);text-align:center;padding:20px 10px;font-size:.82rem}
   .qitem{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);cursor:grab;user-select:none}
   .qbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -303,12 +305,11 @@ window.addEventListener("error",function(e){
   /* Never set display:flex on <details> — Chrome collapses its height and the next card overlaps */
   .roster{max-height:min(360px,42vh);overflow:auto;padding:8px}
   @media(min-width:1080px){
-    .side #rosterSec{flex:1 1 auto;min-height:0}
+    .side #rosterSec{flex:0 0 auto}      /* never squeezed: the list would spill out of its card */
     .side #logSec{flex:0 0 auto}
-    .roster{max-height:min(480px,calc(100vh - 420px))}
-  }
-  @media(min-width:1800px){
-    .roster{max-height:min(560px,calc(100vh - 400px))}
+    /* the whole right pane comes out about as tall as the queue pane; without the admin's add box the list gets that room */
+    .roster{max-height:max(280px,calc(var(--list-h) - 10px))}
+    body.admin-on .roster{max-height:max(280px,calc(var(--list-h) - 160px))}
   }
   .side #logSec .glwrap{max-height:min(240px,28vh);overflow:auto}
   .rrow{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);margin-bottom:6px;flex-wrap:wrap}
@@ -341,6 +342,14 @@ window.addEventListener("error",function(e){
     .lowgrid > .split-v{display:block;position:relative;width:10px;align-self:stretch;min-height:120px}
   }
   .board-wrap{grid-column:1/-1}
+  /* the leaderboard scrolls inside its card; beside the queue it is exactly as tall as the queue pane */
+  #board{padding:0 6px 4px;overflow:auto;max-height:var(--list-h)}
+  #board thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+  @media(min-width:1080px){
+    .board-pane{display:flex;flex-direction:column;min-height:var(--list-h)}
+    .board-pane h2{flex:none}
+    #board{flex:1 1 0;min-height:0;max-height:none}
+  }
   .lb{width:100%;border-collapse:collapse;font-size:.9rem}
   .lb th{font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:700}
   .lb th:nth-child(1),.lb th:nth-child(2),.lb th:nth-child(3){text-align:left}
@@ -1021,7 +1030,7 @@ window.addEventListener("error",function(e){
     <button type="button" class="split split-v" id="queueSplit" aria-label="Resize queue panel" title="Drag to resize · double-click to reset"></button>
     <div class="card board-pane">
       <h2>🏆 Leaderboard <span class="hint" id="boardTotal" style="margin-left:auto;font-weight:500"></span><button type="button" class="btn-ghost btn-sm" id="ciBoardBtn" title="Players in check-in order with their games — earlier arrivals should never have fewer">🕒 Check-in board</button></h2>
-      <div id="board" style="padding:4px 6px;overflow-x:auto"></div>
+      <div id="board"></div>
     </div>
   </div>
 </div>
@@ -1285,7 +1294,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-27e";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-28b";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -2628,6 +2637,7 @@ function skipTime(){
   commit(); toast("⏩ "+TEST_SKIP_MIN+" minutes passed (testing)");
 }
 function clearCourt(c){ pushUndo(); audit("clearCourt", cname(c)+": "+c.seats.filter(Boolean).map(nmsafe).join(", ")); c.again=false; c.dupr=false; c.seats.forEach(id=>{if(id)enqueue(id);}); c.seats=[null,null,null,null]; c.started=null; commit(); }
+/* Play again has no button any more; dev/queue-check.js still switches it on to test held foursomes. */
 function toggleAgain(c){ c.again=!c.again; audit("playAgain", cname(c)+": "+(c.again?"ON":"off")); commit(); }
 /* A DUPR game is marked per court, off by default, and the mark lasts for that one game only: it goes
    with the game into the log, where Reclub entry can find it, and the court comes back unmarked. */
@@ -3799,12 +3809,12 @@ function renderCourts(){
       const st=i=>{const sw=selSwap&&selSwap.type==='court'&&selSwap.courtId===c.id&&selSwap.seat===i;
         return `<div class="player${sw?' selsw':''}" ${isAdmin()?'draggable="true" data-swap="court:'+c.id+':'+i+'"':''}><span class="pip"></span>${esc(nm(c.seats[i]))}<span style="margin-left:auto"></span>${chip(c.seats[i])}</div>`;};
       const winUI=isAdmin()
-        ? `<div class="winprompt"><p>Tap the winning team to end the game. Tip: tap any two players to swap them. Wrong court? Drag the court’s top bar onto the right one.</p>
+        ? `<div class="winprompt">
           <div class="winrow">
             <button class="winpick" data-win="${c.id}:A">🏆 ${esc(nm(c.seats[0]))} &amp; ${esc(nm(c.seats[1]))}</button>
             <button class="winpick" data-win="${c.id}:B">🏆 ${esc(nm(c.seats[2]))} &amp; ${esc(nm(c.seats[3]))}</button>
           </div></div>
-        <div class="cfoot"><button class="btn-ghost btn-sm ${c.dupr?'on':''}" data-dupr="${c.id}" title="Mark this as a DUPR game: the score is required and the game is tagged for Reclub. Off by default.">${c.dupr?'✓ DUPR game':'DUPR game'}</button><button class="btn-ghost btn-sm ${c.again?'on':''}" data-again="${c.id}" title="When this game ends, these 4 re-queue together and play again on their next turn">↻ Play again</button><button class="btn-ghost btn-sm" data-clear="${c.id}">Cancel game</button><button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button></div>`
+        <div class="cfoot oneline"><button class="btn-ghost btn-sm ${c.dupr?'on':''}" data-dupr="${c.id}" title="Mark this as a DUPR game: the score is required and the game is tagged for Reclub. Off by default.">${c.dupr?'✓ DUPR':'DUPR'}</button><button class="btn-ghost btn-sm" data-clear="${c.id}">Cancel</button><button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button></div>`
         : `<div class="winprompt"><p>Game in progress — only the admin can pick the winner.</p></div>
         <div class="cfoot"></div>`;
       body=`<div class="net"><div class="team">${st(0)}${st(1)}</div><div class="vs">VS</div><div class="team">${st(2)}${st(3)}</div></div>${winUI}`;
@@ -4414,7 +4424,7 @@ document.body.addEventListener("keydown",e=>{
 });
 
 document.body.addEventListener("click",e=>{
-  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-again],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-movegame],[data-moveto],[data-spick],[data-sdrop]");
+  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-movegame],[data-moveto],[data-spick],[data-sdrop]");
   if(!t)return;
   if(t.dataset.csv){exportSession(t.dataset.csv);return;}
   if(t.dataset.phist){openPlayerHistory(t.dataset.phist);return;}
@@ -4441,7 +4451,6 @@ document.body.addEventListener("click",e=>{
   else if(t.dataset.win){const[id,team]=t.dataset.win.split(":");pickWinner(id,team);}
   else if(t.dataset.clear){clearCourt(state.courts.find(c=>c.id===t.dataset.clear));}
   else if(t.dataset.rmcourt){removeCourt(t.dataset.rmcourt);}
-  else if(t.dataset.again){toggleAgain(state.courts.find(c=>c.id===t.dataset.again));}
   else if(t.dataset.dupr){toggleDupr(state.courts.find(c=>c.id===t.dataset.dupr));}
   else if(t.dataset.swap){handleSwap(parseSlot(t.dataset.swap));}
 });
