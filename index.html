@@ -169,14 +169,14 @@ window.addEventListener("error",function(e){
   .chead{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
   .chead b{font-size:1rem}
   .chead[draggable]{cursor:grab}
-  /* the court's top bar is always one line: a long name or category shortens, the clock and the button never do */
+  /* the court's top bar is always one line: a long name or category shortens, the clock never does */
   .courts>*{container-type:inline-size}
   .courts .chead{gap:6px;padding:12px}
   .courts .chead>*{white-space:nowrap;flex:none}
   .courts .chead>.cname,.courts .chead>.badge{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .courts .chead>.cname{margin:-1px 0;flex-shrink:3} .courts .chead>.badge{padding:4px 7px;letter-spacing:.2px}
   .courts .chead .btn-sm{padding:7px 9px}
-  @container (max-width:300px){.courts .chead{gap:4px;padding:12px 8px} .courts .chead .mvword{display:none}}      /* narrow card: just the grip */
+  @container (max-width:300px){.courts .chead{gap:4px;padding:12px 8px}}
   .badge{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
   .badge.live{background:#123024;color:#9fd07d} .badge.open{background:#2a2f36;color:var(--muted)}
   .badge.dupr{background:var(--int);color:#111}
@@ -1310,7 +1310,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-28d";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-28e";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1519,7 +1519,7 @@ function applyLive(j, msg){
   state=migrate(state); ensureCourts();
   live.version=j.version; live.json=liveJson();
   if(!tvMode){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(_){} }   // a TV window never overwrites the admin's saved copy
-  selSwap=null; selPair=null; selMove=null;
+  selSwap=null; selPair=null;
   render(); syncAdminUI();
   const sel=$("sortSel"); if(sel) sel.value=state.sort;
   const sm=$("setupModal"); if(sm&&!sm.classList.contains("hidden")) renderSetup();
@@ -1770,13 +1770,12 @@ function ensureCourts(){ if(!state.courts.length){ addCourt(); addCourt(); addCo
 function load(){ try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null} }
 function save(){ try{ auditSnapshot(); }catch(e){ console.warn(e); } localStorage.setItem(KEY,JSON.stringify(state)); try{ historySync(); }catch(e){ console.warn(e); } try{ liveSync(); }catch(e){ console.warn(e); } }
 function commit(){
-  selSwap=null; selPair=null; selMove=null; try{ pinFront(); }catch(e){} save(); render();
+  selSwap=null; selPair=null; try{ pinFront(); }catch(e){} save(); render();
   const sp=$("sessionPage");
   if(sp && !sp.classList.contains("hidden") && String(viewingSessionId)==="live")
     renderSessionPage("live");
 }
 let selSwap=null;   // currently-picked player for a manual teammate swap
-let selMove=null;   // court whose whole game is being moved (tap Move, then the court it belongs on)
 let restWake=0;      // when a player just off court in the next groups has rested (set by renderQueue, read by the tick)
 let selPair=null;   // currently-picked player for a fixed-pair link
 let rosterSearch=""; // roster search filter
@@ -3805,14 +3804,13 @@ function handleSwap(slot){
    Play again, DUPR); the courts keep their names. If the other court has a game too, the two trade places. */
 function moveGame(fromId,toId){
   const a=courtById(fromId), b=courtById(toId);
-  if(!a||!b||a===b||!a.seats.every(x=>x)){ selMove=null; render(); return; }
+  if(!a||!b||a===b||!a.seats.every(x=>x)){ render(); return; }
   const trade=b.seats.every(x=>x), game=c=>({seats:c.seats,started:c.started,again:!!c.again,dupr:!!c.dupr}), ga=game(a), gb=game(b);
   pushUndo();
   audit("moveGame", cname(a)+(trade?" <-> ":" -> ")+cname(b)+": "+ga.seats.map(nmsafe).join(", ")+(trade?" <-> "+gb.seats.map(nmsafe).join(", "):""));
   Object.assign(a,gb); Object.assign(b,ga);
   commit(); toast(trade ? cname(a)+" and "+cname(b)+" traded games" : "Game moved to "+cname(b));
 }
-function pickMove(id){ selMove=selMove===id?null:id; selSwap=null; if(selMove) toast("Now tap the court this game belongs on"); render(); }
 
 /* ---------- render ---------- */
 function renderCourts(){
@@ -3828,8 +3826,6 @@ function renderCourts(){
     if(active && c.dupr && !isAdmin()) head+=`<span class="badge dupr" title="DUPR game — the score is required and the game is tagged for Reclub">DUPR</span>`;
     const t=active&&c.started;
     head+=`<span class="timer ${t?'':'off'}" data-timer="${t?c.started:''}">${t?fmt(Date.now()-c.started):'—:—'}</span>`;
-    if(selMove && selMove!==c.id && isAdmin()) head+=`<button class="btn-accent btn-sm" data-moveto="${c.id}">${active?'⇄ Trade':'Move here'}</button>`;
-    else if(canMove) head+=`<button class="btn-ghost btn-sm ${selMove===c.id?'on':''}" data-movegame="${c.id}" title="Wrong court? Move all 4 players: tap here, then the right court, or drag this bar onto it">${selMove===c.id?'✕ Cancel':'⠿<span class="mvword"> Move</span>'}</button>`;
     head+=`</div>`;
     let body;
     if(active){
@@ -4453,7 +4449,7 @@ document.body.addEventListener("keydown",e=>{
 });
 
 document.body.addEventListener("click",e=>{
-  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-movegame],[data-moveto],[data-spick],[data-sdrop]");
+  const t=e.target.closest("[data-set],[data-bench],[data-rename],[data-cname],[data-editw],[data-editl],[data-phist],[data-pair],[data-del],[data-start],[data-startmix],[data-win],[data-clear],[data-rmcourt],[data-dupr],[data-chk],[data-swap],[data-csv],[data-delhist],[data-glock],[data-cancelset],[data-spick],[data-sdrop]");
   if(!t)return;
   if(t.dataset.csv){exportSession(t.dataset.csv);return;}
   if(t.dataset.phist){openPlayerHistory(t.dataset.phist);return;}
@@ -4461,8 +4457,6 @@ document.body.addEventListener("click",e=>{
   if(!isAdmin()){ toast("Admin only — use Admin login"); return; }
   if(t.dataset.sdrop){setupToggle(t.dataset.sdrop);return;}
   if(t.dataset.spick){setupToggle(t.dataset.spick);return;}
-  if(t.dataset.movegame){pickMove(t.dataset.movegame);return;}
-  if(t.dataset.moveto){moveGame(selMove,t.dataset.moveto);return;}
   if(t.dataset.cancelset){cancelSetup(t.dataset.cancelset);return;}
   if(t.dataset.glock){toggleGroupLock(t.dataset.glock.split(','));return;}
   if(t.dataset.delhist){e.preventDefault();e.stopPropagation();deleteHistory(t.dataset.delhist);return;}
@@ -4792,7 +4786,7 @@ function dropSpot(e){
 function dragClear(){ document.querySelectorAll(".dragging,.dragover").forEach(x=>x.classList.remove("dragging","dragover")); dragSrc=null; }
 document.addEventListener("dragstart",e=>{ if(!isAdmin()||!e.target.closest) return;
   const el=e.target.closest("[data-swap]"), bar=el?null:e.target.closest("[data-gamedrag]"); if(!el&&!bar) return;
-  dragSrc=el?el.dataset.swap:"game:"+bar.dataset.gamedrag; selSwap=null; selMove=null;
+  dragSrc=el?el.dataset.swap:"game:"+bar.dataset.gamedrag; selSwap=null;
   try{e.dataTransfer.setData("text/plain",dragSrc);e.dataTransfer.effectAllowed="move";}catch(_){}
   (el||bar.closest(".court")).classList.add("dragging"); });
 document.addEventListener("dragend",dragClear);
