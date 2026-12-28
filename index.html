@@ -168,7 +168,15 @@ window.addEventListener("error",function(e){
   .court.live{box-shadow:inset 0 0 0 2px rgba(143,191,110,.38)}
   .chead{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
   .chead b{font-size:1rem}
-  .chead[draggable]{cursor:grab;flex-wrap:wrap}
+  .chead[draggable]{cursor:grab}
+  /* the court's top bar is always one line: a long name or category shortens, the clock and the button never do */
+  .courts>*{container-type:inline-size}
+  .courts .chead{gap:6px;padding:12px}
+  .courts .chead>*{white-space:nowrap;flex:none}
+  .courts .chead>.cname,.courts .chead>.badge{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .courts .chead>.cname{margin:-1px 0;flex-shrink:3} .courts .chead>.badge{padding:4px 7px;letter-spacing:.2px}
+  .courts .chead .btn-sm{padding:7px 9px}
+  @container (max-width:300px){.courts .chead{gap:4px;padding:12px 8px} .courts .chead .mvword{display:none}}      /* narrow card: just the grip */
   .badge{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:4px 9px;border-radius:999px}
   .badge.live{background:#123024;color:#9fd07d} .badge.open{background:#2a2f36;color:var(--muted)}
   .badge.dupr{background:var(--int);color:#111}
@@ -214,6 +222,14 @@ window.addEventListener("error",function(e){
   .badge.beg{background:var(--beg-soft);color:var(--beg)} .badge.int{background:var(--int-soft);color:var(--int)}
   .timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--txt);font-size:1rem;font-weight:800;background:var(--panel-2);padding:4px 10px;border-radius:10px;border:1px solid var(--line)}
   .timer.off{color:var(--muted);font-weight:600;background:transparent;border-color:transparent}
+  /* a long game: a light note first, then a strong one (OVERTIME_MIN / TOO_LONG_MIN); the strip is for the organizer */
+  .otnote{display:none;padding:7px 14px;font-size:.78rem;font-weight:700;line-height:1.35;text-align:center;border-bottom:1px solid var(--line)}
+  .court.over .otnote,.court.late .otnote{display:block}
+  .court.over .otnote{color:var(--win);background:rgba(244,197,66,.12)}
+  .court.over .timer{color:var(--win);border-color:var(--win)}
+  .court.late .otnote{color:#fff;background:#b93838;font-size:.84rem;font-weight:800;padding:10px 14px}
+  .court.late .timer{color:#fff;background:#b93838;border-color:#b93838}
+  .court.live.late,body.light .court.live.late{box-shadow:inset 0 0 0 3px #b93838}
   .net{padding:14px 16px}
   .team{border-radius:14px;padding:12px;background:var(--panel-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
   .player{display:flex;align-items:center;gap:8px;font-weight:700;cursor:grab;border-radius:8px;padding:2px 4px;margin:-2px -4px;user-select:none}
@@ -1294,7 +1310,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-28b";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-28d";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1775,6 +1791,17 @@ function onCourt(id){return state.courts.some(c=>c.seats.includes(id));}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function fmt(ms){const s=Math.max(0,Math.floor(ms/1000)), p=n=>String(n).padStart(2,"0");   // a game left running past an hour reads 1:05:09, not 65:09
   return s>=3600 ? Math.floor(s/3600)+":"+p(Math.floor(s/60)%60)+":"+p(s%60) : Math.floor(s/60)+":"+p(s%60);}
+const OVERTIME_MIN=13, TOO_LONG_MIN=15;   // a court's game: light overtime note from the first, strong warning from the second
+function overtimeCls(started,now){ const m=started?((now||Date.now())-started)/60000:0; return m>=TOO_LONG_MIN?"late":m>=OVERTIME_MIN?"over":""; }
+function overtimeText(cls){ return cls==="late"?"⚠️ Over "+TOO_LONG_MIN+" min — taking too long":cls==="over"?"⏰ Overtime":""; }
+/* Runs every second with the court clocks, so the warnings come up without redrawing the courts. */
+function overtimeTick(){
+  document.querySelectorAll("#courts .court.live").forEach(el=>{
+    const t=el.querySelector("[data-timer]"), cls=overtimeCls(t?+t.dataset.timer:0), n=el.querySelector(".otnote");
+    el.classList.toggle("over",cls==="over"); el.classList.toggle("late",cls==="late");
+    if(n && n.textContent!==overtimeText(cls)) n.textContent=overtimeText(cls);
+  });
+}
 const LONG_WAIT_MIN=20;   // queue rows turn gold once someone has waited this long
 const FRESH_SLACK_MIN=5;  // a fresher matchup may reorder players whose waits are this close, never someone who waited longer
 const REUNION_SLACK_MIN=10; // …stretched this far only to stop three off the same court walking back on together
@@ -3798,11 +3825,11 @@ function renderCourts(){
       head+=isBridge(c.seats) ? `<span class="badge ${bc}" title="Mixed levels, teams kept even: High Int + Novice on each side, or Novice + High Int against two Low Ints after a ${BRIDGE_WAIT_MIN}-minute wait — only when no game of neighbouring levels could be made">⏳ ${lab}</span>` : `<span class="badge ${bc}">${lab}</span>`; }
     else if(active){ head+=`<span class="badge live">Live</span>`; }
     else head+=`<span class="badge open">Open</span>`;
-    if(active && c.dupr) head+=`<span class="badge dupr" title="DUPR game — the score is required and the game is tagged for Reclub">DUPR</span>`;
+    if(active && c.dupr && !isAdmin()) head+=`<span class="badge dupr" title="DUPR game — the score is required and the game is tagged for Reclub">DUPR</span>`;
     const t=active&&c.started;
     head+=`<span class="timer ${t?'':'off'}" data-timer="${t?c.started:''}">${t?fmt(Date.now()-c.started):'—:—'}</span>`;
-    if(selMove && selMove!==c.id && isAdmin()) head+=`<button class="btn-accent btn-sm" data-moveto="${c.id}">${active?'⇄ Trade games':'Move here'}</button>`;
-    else if(canMove) head+=`<button class="btn-ghost btn-sm ${selMove===c.id?'on':''}" data-movegame="${c.id}" title="Wrong court? Move all 4 players: tap here, then the right court, or drag this bar onto it">${selMove===c.id?'Cancel move':'⠿ Move'}</button>`;
+    if(selMove && selMove!==c.id && isAdmin()) head+=`<button class="btn-accent btn-sm" data-moveto="${c.id}">${active?'⇄ Trade':'Move here'}</button>`;
+    else if(canMove) head+=`<button class="btn-ghost btn-sm ${selMove===c.id?'on':''}" data-movegame="${c.id}" title="Wrong court? Move all 4 players: tap here, then the right court, or drag this bar onto it">${selMove===c.id?'✕ Cancel':'⠿<span class="mvword"> Move</span>'}</button>`;
     head+=`</div>`;
     let body;
     if(active){
@@ -3817,7 +3844,8 @@ function renderCourts(){
         <div class="cfoot oneline"><button class="btn-ghost btn-sm ${c.dupr?'on':''}" data-dupr="${c.id}" title="Mark this as a DUPR game: the score is required and the game is tagged for Reclub. Off by default.">${c.dupr?'✓ DUPR':'DUPR'}</button><button class="btn-ghost btn-sm" data-clear="${c.id}">Cancel</button><button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button></div>`
         : `<div class="winprompt"><p>Game in progress — only the admin can pick the winner.</p></div>
         <div class="cfoot"></div>`;
-      body=`<div class="net"><div class="team">${st(0)}${st(1)}</div><div class="vs">VS</div><div class="team">${st(2)}${st(3)}</div></div>${winUI}`;
+      const ot=overtimeText(overtimeCls(c.started));
+      body=`${isAdmin()?`<div class="otnote" role="status">${ot}</div>`:""}<div class="net"><div class="team">${st(0)}${st(1)}</div><div class="vs">VS</div><div class="team">${st(2)}${st(3)}</div></div>${winUI}`;
     }else{
       const g=preview.shift();                   // distinct preview per open court
       let inner;
@@ -3827,7 +3855,7 @@ function renderCourts(){
       body=`<div class="cidle">${inner}</div>
         <div class="cfoot">${isAdmin()?`<button class="btn-ghost btn-sm" data-rmcourt="${c.id}">Remove court</button>`:""}</div>`;
     }
-    return `<div class="court ${active?'live':''}" data-court="${c.id}">${head}${body}</div>`;
+    return `<div class="court ${active?'live '+overtimeCls(c.started):''}" data-court="${c.id}">${head}${body}</div>`;
   }).join("");
 }
 function qrow(id,num,wait){ const sw=selSwap&&selSwap.type==='queue'&&selSwap.id===id;
@@ -4269,6 +4297,7 @@ function initResizers(){
 setInterval(()=>{
   restTick();
   document.querySelectorAll("[data-timer]").forEach(el=>{const t=+el.dataset.timer;if(t)el.textContent=fmt(Date.now()-t);});
+  overtimeTick();
   document.querySelectorAll("[data-wait]").forEach(el=>{const t=+el.dataset.wait;if(t){const ms=Date.now()-t;el.textContent=fmtWait(ms);el.classList.toggle("long",ms>=LONG_WAIT_MIN*60000);}});
   const os=$("opStatus"); if(os) os.textContent = (state.session&&state.session.active) ? "● "+(state.session.name?state.session.name+" · ":"")+fmtDur(Date.now()-state.session.startedAt) : "";
 },1000);
