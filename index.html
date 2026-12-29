@@ -76,20 +76,23 @@ window.addEventListener("error",function(e){
   .wrap{
     --side-w: clamp(300px,28vw,420px);
     --queue-w: 300px;
-    --list-h: min(440px,50vh);          /* how tall the queue list gets before it scrolls; the leaderboard and roster follow it */
+    --list-h: min(440px,50vh);          /* how tall the queue list gets before it scrolls; the leaderboard follows it */
+    --gap: clamp(16px,2vw,28px);
     padding:clamp(16px,2.5vw,36px);
     display:grid;
-    gap:clamp(16px,2vw,28px);
+    gap:var(--gap);
     width:100%;
     max-width:none;
     margin:0;
     box-sizing:border-box;
     grid-template-columns:1fr;
     grid-template-areas:
+      "bar"
       "top"
       "side"
       "bottom";
   }
+  .wrap > .toolbar{grid-area:bar;min-width:0;margin-bottom:calc(10px - var(--gap))}   /* sits close above the courts */
   .main-top{grid-area:top;min-width:0}
   .side{grid-area:side;min-width:0;display:flex;flex-direction:column;gap:14px;position:relative}
   .main-bottom{grid-area:bottom;min-width:0}
@@ -99,22 +102,24 @@ window.addEventListener("error",function(e){
   .split-v:hover::after,.split-v.dragging::after{background:var(--accent);opacity:.4}
   body.resizing{cursor:col-resize;user-select:none}
   body.resizing *{cursor:col-resize !important}
-  /* Desktop: sidebar spans courts + queue/board so no empty void beside the leaderboard */
+  /* Desktop: the roster starts level with the courts and ends level with the queue and leaderboard; its list scrolls inside.
+     It is laid over its column, so a long list never makes the page taller. */
   @media(min-width:1080px){
     .wrap{
       grid-template-columns:minmax(0,1fr) var(--side-w);
       grid-template-areas:
+        "bar bar"
         "top side"
         "bottom side";
       align-items:start;
     }
-    .side{
-      position:sticky;
-      top:72px;
-      max-height:calc(100vh - 88px);
-      overflow:auto;
-      padding-bottom:8px;
-    }
+    .side{align-self:stretch;min-height:460px}
+    .side #rosterSec{position:absolute;inset:0;overflow:hidden}
+    .side #rosterSec:not([open]){bottom:auto}
+    .side #rosterSec > summary{height:56px;box-sizing:border-box}
+    .side .rosterbody{position:absolute;inset:56px 0 0;display:flex;flex-direction:column}
+    .side .rosterbody > *{flex:none}
+    .side .rosterbody > .roster{flex:1 1 0;min-height:0;max-height:none}
     .side > .split-v{
       display:block;
       position:absolute;
@@ -131,7 +136,7 @@ window.addEventListener("error",function(e){
     .wrap{
       --side-w:clamp(380px,24vw,520px);
       padding:28px 40px;
-      gap:28px;
+      --gap:28px;
     }
   }
   @media(min-width:2400px){
@@ -320,14 +325,6 @@ window.addEventListener("error",function(e){
   .rsearch:focus{border-color:var(--accent)}
   /* Never set display:flex on <details> — Chrome collapses its height and the next card overlaps */
   .roster{max-height:min(360px,42vh);overflow:auto;padding:8px}
-  @media(min-width:1080px){
-    .side #rosterSec{flex:0 0 auto}      /* never squeezed: the list would spill out of its card */
-    .side #logSec{flex:0 0 auto}
-    /* the whole right pane comes out about as tall as the queue pane; without the admin's add box the list gets that room */
-    .roster{max-height:max(280px,calc(var(--list-h) - 10px))}
-    body.admin-on .roster{max-height:max(280px,calc(var(--list-h) - 160px))}
-  }
-  .side #logSec .glwrap{max-height:min(240px,28vh);overflow:auto}
   .rrow{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);margin-bottom:6px;flex-wrap:wrap}
   .rname{font-weight:700;font-size:.95rem;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
   .rname .rnametext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -470,6 +467,11 @@ window.addEventListener("error",function(e){
   .gledit:hover{opacity:1;color:var(--accent);background:var(--panel-2)}
   .gl:hover .gledit{opacity:.9}
   .logmatch{padding:0 16px 6px;min-height:1.1em}
+  .log-modal .modalhead{gap:10px} .log-modal .modalhead b,.log-modal .modalhead button{flex:none}
+  .log-modal .modalhead .hint{margin-left:auto}
+  .log-modal .rsearch{flex:none;margin:14px 16px 8px}
+  .log-modal .logmatch{flex:none}
+  .log-modal .glwrap{flex:1 1 auto;min-height:min(320px,40vh);max-height:none;padding:4px 14px 12px}   /* keeps its size while you search */
   .sess-block .rsearch,.histinner .rsearch{width:100%;margin:0 0 8px}
   .sess-block .logmatch,.histinner .logmatch{padding:0 2px 6px}
   .sess-block .glwrap{max-height:min(520px,55vh)}
@@ -987,23 +989,27 @@ window.addEventListener("error",function(e){
 </header>
 
 <div class="wrap">
+  <!-- BAR: open play controls, across the full width -->
+  <div class="toolbar">
+    <button class="btn-accent btn-sm admin-only" id="opBtn">▶ Start open play</button>
+    <button class="btn btn-sm admin-only" id="tvOpenBtn" title="Open TV mode in its own window. Drag it to the TV, then click it once for full screen and sound.">📺 TV</button>
+    <span id="opStatus" class="hint" style="font-weight:700"></span>
+    <button class="btn btn-sm admin-only" id="addCourt">+ Court</button>
+    <button class="btn-ghost btn-sm admin-only" id="undoBtn" title="Undo the last action — shuffle, drag, start, or game">↶ Undo</button>
+    <button type="button" class="btn-ghost btn-sm" id="logBtn" title="Every finished game in this open play — search a player to see theirs">🎾 Game history</button>
+  </div>
+
   <!-- TOP: courts -->
   <div class="main-top">
-    <div class="toolbar">
-      <button class="btn-accent btn-sm admin-only" id="opBtn">▶ Start open play</button>
-      <button class="btn btn-sm admin-only" id="tvOpenBtn" title="Open TV mode in its own window. Drag it to the TV, then click it once for full screen and sound.">📺 TV</button>
-      <span id="opStatus" class="hint" style="font-weight:700"></span>
-      <button class="btn btn-sm admin-only" id="addCourt">+ Court</button>
-      <button class="btn-ghost btn-sm admin-only" id="undoBtn" title="Undo the last action — shuffle, drag, start, or game">↶ Undo</button>
-    </div>
     <div class="courts" id="courts"></div>
   </div>
 
-  <!-- SIDE: roster + history (spans full height on wide screens) -->
+  <!-- SIDE: roster (level with the courts and the queue on wide screens) -->
   <div class="side">
     <button type="button" class="split split-v" id="sideSplit" aria-label="Resize roster panel" title="Drag to resize · double-click to reset"></button>
     <details class="card sec" id="rosterSec" open>
       <summary><span class="secttl">👥 Player roster</span><span class="hint" id="rosterCount"></span><span class="secarrow">▾</span></summary>
+      <div class="rosterbody">
       <div class="addbox admin-only">
         <textarea id="nameInput" placeholder="Paste your participant list — numbered, comma-separated, or one per line. Duplicates are skipped."></textarea>
         <button class="btn-accent" id="addBtn" style="padding:12px">Add to roster</button>
@@ -1023,13 +1029,7 @@ window.addEventListener("error",function(e){
         <button class="btn-ghost btn-sm admin-only" id="checkOutAllBtn" title="Check everyone out — nobody is removed, they just leave the queue until checked in again">Check out all</button>
       </div>
       <div class="roster" id="roster"></div>
-    </details>
-
-    <details class="card sec" id="logSec">
-      <summary><span class="secttl">🎾 Game history</span><span class="hint" id="logCount"></span><span class="secarrow">▾</span></summary>
-      <input id="logSearch" class="rsearch" data-logfilter placeholder="🔍 Filter by player…" autocomplete="off">
-      <div class="hint logmatch"></div>
-      <div class="glwrap" id="liveLog"></div>
+      </div>
     </details>
   </div>
 
@@ -1152,6 +1152,15 @@ window.addEventListener("error",function(e){
     <button type="button" class="btn-ghost btn-sm admin-only" id="sessLockBtn" title="Lock admin on this device">Log out</button>
   </div>
   <div class="page-body" id="sessBody"></div>
+</div>
+
+<div id="logModal" class="modal log-modal hidden" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+  <div class="modalcard">
+    <div class="modalhead"><b id="logTitle">🎾 Game history</b><span class="hint" id="logCount"></span><button class="btn-ghost btn-sm" id="logClose">Close</button></div>
+    <input id="logSearch" class="rsearch" data-logfilter placeholder="🔍 Search a player to see their games…" aria-label="Search a player" autocomplete="off">
+    <div class="hint logmatch"></div>
+    <div class="glwrap" id="liveLog"></div>
+  </div>
 </div>
 
 <div id="pinModal" class="modal pin-modal hidden">
@@ -1308,7 +1317,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-28i";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-29a";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -3533,6 +3542,9 @@ function renderCiBoard(){
 function openCiBoard(sid){ if(!isAdmin()){ toast("Admin only"); return; } ciSid=(sid==null||sid==="live")?"live":String(sid); renderCiBoard(); $("ciModal").classList.remove("hidden"); }
 function closeCiBoard(){ $("ciModal").classList.add("hidden"); }
 function openPlayerHistory(id){ const p=P(id); if(!p)return; $("playerTitle").textContent="📊 "+p.name+" — this open play"; $("playerBody").innerHTML=renderPlayerGames(id,p.name); $("playerModal").classList.remove("hidden"); }
+/* This open play's games. Opens with an empty search; stays up to date while games finish, and under the fix-a-game dialog. */
+function openLog(){ $("logSearch").value=""; renderLiveLog(); $("logModal").classList.remove("hidden"); $("liveLog").scrollTop=0; $("logSearch").focus(); }
+function closeLog(){ $("logModal").classList.add("hidden"); $("logBtn").focus(); }
 function closePlayer(){ $("playerModal").classList.add("hidden"); }
 function renderPlayerGames(pid,pname){
   const match=x=>x.id===pid||x.name===pname;
@@ -4179,11 +4191,12 @@ function filterLogRows(input){
   while(el){ if(!match&&el.classList.contains("logmatch")) match=el; if(el.classList.contains("glwrap")){ wrap=el; break; } el=el.nextElementSibling; }
   if(!wrap) return;
   const rows=[...wrap.querySelectorAll(".gl")];
+  const full=!!q && rows.some(r=>[...r.querySelectorAll(".gp")].some(sp=>sp.textContent.trim().toLowerCase()===q));   // a whole name: only that player, so "Ana" leaves out Hana
   let shown=0, wins=0, losses=0; const hitNames=new Set();
   rows.forEach(r=>{
     const spans=[...r.querySelectorAll(".gp")];
     let hit=false;
-    spans.forEach(sp=>{ const ok=q&&sp.textContent.toLowerCase().includes(q); sp.classList.toggle("hit",!!ok); if(ok){ hit=true; hitNames.add(sp.textContent); if(sp.closest(".glpair.win")) wins++; else losses++; } });
+    spans.forEach(sp=>{ const nt=sp.textContent.trim().toLowerCase(), ok=q&&(full?nt===q:nt.includes(q)); sp.classList.toggle("hit",!!ok); if(ok){ hit=true; hitNames.add(sp.textContent); if(sp.closest(".glpair.win")) wins++; else losses++; } });
     const show=!q||hit; r.hidden=!show; if(show) shown++;
   });
   if(match){
@@ -4311,29 +4324,7 @@ $("addBtn").addEventListener("click",()=>{ if(!isAdmin()) return; const i=$("nam
 $("nameInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){$("addBtn").click();}});
 $("addCourt").addEventListener("click",()=>{ if(!isAdmin()) return; addCourt(); });
 $("undoBtn").addEventListener("click",()=>{ if(!isAdmin()) return; undo(); });
-const SIDE_SECS=["rosterSec","logSec"];
-state.secOpen=state.secOpen||{};
-SIDE_SECS.forEach(id=>{                                    // remember which panel you left open
-  const d=$(id); if(!d) return;
-  if(state.secOpen[id]!==undefined) d.open=!!state.secOpen[id];
-});
-(function(){                                               // a restored state could have both open
-  const open=SIDE_SECS.map(id=>$(id)).filter(d=>d&&d.open);
-  open.slice(1).forEach(d=>{ d.open=false; state.secOpen[d.id]=false; });
-  if(!open.length){ const first=$(SIDE_SECS[0]); if(first){ first.open=true; state.secOpen[first.id]=true; } }
-})();
-SIDE_SECS.forEach(id=>{
-  const d=$(id); if(!d) return;
-  d.addEventListener("toggle",()=>{
-    state.secOpen=state.secOpen||{};
-    if(d.open) SIDE_SECS.forEach(other=>{                   // opening one closes the other
-      if(other===id) return;
-      const o=$(other); if(o&&o.open){ o.open=false; state.secOpen[other]=false; }
-    });
-    state.secOpen[id]=d.open;
-    save();
-  });
-});
+$("rosterSec").open=true;                                  // the roster is the whole side panel: always open to start with
 $("setupBtn").addEventListener("click",()=>{ if(!isAdmin()) return; openSetup(); });
 $("setupClose").addEventListener("click",closeSetup);
 $("setupClear").addEventListener("click",()=>{ setupPick=[]; renderSetup(); });
@@ -4342,6 +4333,9 @@ $("setupSearch").addEventListener("input",e=>{ setupSearch=e.target.value; rende
 $("setupModal").addEventListener("click",e=>{ if(e.target===$("setupModal")) closeSetup(); });
 $("opBtn").addEventListener("click",toggleOP);
 $("playerClose").addEventListener("click",closePlayer);
+$("logBtn").addEventListener("click",openLog);
+$("logClose").addEventListener("click",closeLog);
+$("logModal").addEventListener("click",e=>{ if(e.target===$("logModal")) closeLog(); });
 if($("ciBoardBtn")) $("ciBoardBtn").addEventListener("click",()=>openCiBoard("live"));
 document.body.addEventListener("click",e=>{ const b=e.target.closest("[data-ciboard]"); if(!b) return; e.preventDefault(); e.stopPropagation(); openCiBoard(b.dataset.ciboard); });   // inside a fold heading: must not fold it
 $("ciClose").addEventListener("click",closeCiBoard);
@@ -4453,7 +4447,8 @@ document.body.addEventListener("input",e=>{ const t=e.target.closest("[data-logf
 document.body.addEventListener("keydown",e=>{
   if(e.key!=="Escape") return;
   if(geIdx!==null){ closeGameEdit(); return; }
-  const t=e.target.closest("[data-logfilter]"); if(t&&t.value){ t.value=""; filterLogRows(t); }
+  const t=e.target.closest("[data-logfilter]"); if(t&&t.value){ t.value=""; filterLogRows(t); return; }
+  if(!$("logModal").classList.contains("hidden")) closeLog();
 });
 
 document.body.addEventListener("click",e=>{
