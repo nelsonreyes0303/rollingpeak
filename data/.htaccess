@@ -3,7 +3,8 @@ Options -Indexes
 <FilesMatch "\.(php|phtml|php[0-9]|phar|cgi|pl|py|sh)$">
   Require all denied
 </FilesMatch>
-<FilesMatch "^\.(admin|lock|htaccess)$">
+# Every dot file: the admin PIN hash, the lock, and the check-in code with the players' requests.
+<FilesMatch "^\.">
   Require all denied
 </FilesMatch>
 # The audit logs (data/audit/*.jsonl) are read only through api.php, by an admin.

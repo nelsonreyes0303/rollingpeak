@@ -28,6 +28,7 @@ const F = {
   upcoming: path.join(DATA, 'upcoming.json'),
   seed: path.join(DATA, 'upcoming.seed.json'),
   live: path.join(DATA, 'live.json'),
+  checkin: path.join(DATA, '.checkin'),
 };
 const cleanId = s => String(s || '').replace(/[^A-Za-z0-9_-]/g, '');            // same rule as api.php
 const auditFile = id => path.join(DATA, 'audit', cleanId(id) + '.jsonl');       // one log per open play, like api.php
@@ -95,6 +96,71 @@ function readLive() {
   const j = readJson(F.live, null);
   return j && typeof j === 'object' ? { version: j.version | 0, updatedAt: j.updatedAt | 0, state: j.state ?? null }
                                     : { version: 0, updatedAt: 0, state: null };
+}
+
+/* ---- self check-in, the same rules as api.php (see the notes there) ---- */
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const CI_LEVELS = ['beginner', 'novice', 'lowint', 'highint', 'advanced'];
+const ciNo = (reason, error) => ({ ok: false, reason, error });
+const ciLiveSession = () => { const st = readLive().state; return st && st.session && st.session.active && st.session.id ? st : null; };
+const ciNewCode = not => { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (c === not); return c; };
+const ciSave = b => writeJson(F.checkin, b);
+function ciLoad(sid) {
+  let b = readJson(F.checkin, null);
+  if (b && b.sid === sid) return b;
+  b = { sid, code: ciNewCode(), big: 'auto', items: [], phones: {}, bad: {}, lead: null };
+  ciSave(b); return b;
+}
+function ciCheckCode(b, code, ip) {
+  const k = sha(b.sid + '|' + ip).slice(0, 16), now = Math.floor(Date.now() / 1000);
+  for (const x of Object.keys(b.bad)) if (now - b.bad[x][1] > 300) delete b.bad[x];
+  const n = b.bad[k] ? b.bad[k][0] : 0;
+  if (n >= 30) return ciNo('wait', 'Too many wrong codes. Wait a few minutes, or ask the organizer to check you in.');
+  if (code && code === b.code) return null;
+  b.bad[k] = [n + 1, b.bad[k] ? b.bad[k][1] : now]; ciSave(b);
+  return ciNo('code', 'That code is not right. Check the code on the TV.');
+}
+function ciPrune(st) {
+  const b = readJson(F.checkin, null), done = st.ciDone;
+  if (!done || !b || b.sid !== String(st.session && st.session.id) || !b.items.length) return;
+  const keep = b.items.filter(i => { const d = done[i.id]; if (!d) return true; if (i.type === 'new' && d.pid) b.phones[d.pid] = i.tok; return false; });
+  if (keep.length !== b.items.length) { b.items = keep; ciSave(b); }
+}
+function ciSend(body, ip) {
+  if (!/^[a-f0-9]{32}$/.test(body.token || '')) return { ok: false, error: 'Bad token' };
+  const tok = sha(body.token), type = body.type, pid = cleanId(body.player), level = body.level || '';
+  if (!['in', 'new', 'bench', 'back', 'out'].includes(type)) return { ok: false, error: 'Bad request type' };
+  if ((type === 'in' || type === 'new') && !CI_LEVELS.includes(level)) return { ok: false, error: 'Pick a category' };
+  const name = type === 'new' ? String(body.name || '').replace(/[\s\p{C}<>]+/gu, ' ').trim() : '';
+  if (type === 'new' && (!name || [...name].length > 40)) return { ok: false, error: 'Type your name (up to 40 characters)' };
+  const st = ciLiveSession(); if (!st) return ciNo('closed', 'No open play is running right now.');
+  const b = ciLoad(String(st.session.id)), mine = !!pid && b.phones[pid] === tok;
+  if (!mine) { const no = ciCheckCode(b, body.code || '', ip); if (no) return no; }
+  if (type === 'new') {
+    if (Object.values(st.players).some(p => String(p.name).trim().toLowerCase() === name.toLowerCase())) return ciNo('exists', 'That name is already on the list. Find it and tap it.');
+  } else {
+    if (!pid || !st.players[pid]) return ciNo('gone', 'That player is not on the list any more.');
+    if (b.phones[pid] && !mine) return ciNo('taken', 'Another phone already checked in with this name. Ask the organizer to reset it.');
+    if (!mine && type !== 'in') return ciNo('gone', 'This phone is no longer linked to that player.');
+    b.phones[pid] = tok;
+  }
+  b.items = b.items.filter(i => !(i.tok === tok && i.type === type));
+  if (b.items.length >= 200) return ciNo('full', 'Too many requests are waiting. Ask the organizer to check you in.');
+  const id = 'r' + crypto.randomBytes(6).toString('hex');
+  b.items.push({ id, type, pid: type === 'new' ? '' : pid, name, level, at: Date.now(), tok });
+  ciSave(b);
+  return { ok: true, id, sid: b.sid };
+}
+function ciAdmin(body, op) {
+  const st = ciLiveSession(); if (!st) return ciNo('closed', 'No open play is running right now.');
+  const b = ciLoad(String(st.session.id)), was = JSON.stringify(b), dev = cleanId(body.dev).slice(0, 40);
+  if (op === 'code') b.code = ciNewCode(b.code);
+  if (op === 'big' && ['auto', 'on', 'off'].includes(body.value)) b.big = body.value;
+  if (op === 'reset') delete b.phones[cleanId(body.value)];
+  const now = Math.floor(Date.now() / 1000), l = b.lead, lead = !!dev && (!l || l.dev === dev || now - l.at > 8);
+  if (lead && (!l || l.dev !== dev || now - l.at >= 3)) b.lead = { dev, at: now };
+  if (JSON.stringify(b) !== was) ciSave(b);
+  return { ok: true, sid: b.sid, code: b.code, big: b.big, items: b.items.map(({ tok, ...i }) => i), phones: Object.keys(b.phones), lead };
 }
 
 /* ---- multipart form parsing, enough for what the app sends ---- */
@@ -230,6 +296,7 @@ async function handleApi(req, res, url, body) {
       if (base !== cur.version) return json(res, 409, { ok: false, conflict: true, ...cur });
       const live = { version: cur.version + 1, updatedAt: Date.now(), state: st };
       writeJson(F.live, live);
+      ciPrune(st);
       return json(res, 200, { ok: true, version: live.version, updatedAt: live.updatedAt });
     }
 
@@ -299,6 +366,24 @@ async function handleApi(req, res, url, body) {
       }
     }
 
+    case 'ciCode': {
+      const st = ciLiveSession(); if (!st) return json(res, 200, ciNo('closed', 'No open play is running right now.'));
+      const b = ciLoad(String(st.session.id));
+      return json(res, 200, ciCheckCode(b, body.code || '', req.socket.remoteAddress) || { ok: true, sid: b.sid });
+    }
+    case 'ciSend':
+      return json(res, 200, ciSend(body, req.socket.remoteAddress));
+    case 'ciLeave': {
+      const st = ciLiveSession(); if (!st) return json(res, 200, { ok: true });
+      const b = ciLoad(String(st.session.id)), tok = sha(body.token || ''), pid = cleanId(body.player);
+      if (b.phones[pid] === tok) delete b.phones[pid];
+      b.items = b.items.filter(i => i.tok !== tok); ciSave(b);
+      return json(res, 200, { ok: true });
+    }
+    case 'ciInbox': case 'ciSet':
+      if (!isAdmin) return needAdmin();
+      return json(res, 200, ciAdmin(body, action === 'ciSet' ? body.op : ''));
+
     default:
       return json(res, 404, { ok: false, error: 'Unknown action' });
   }
@@ -317,7 +402,7 @@ http.createServer((req, res) => {
       let p = decodeURIComponent(url.pathname);
       if (p === '/') p = '/index.html';
       const file = path.join(ROOT, p);
-      if (!file.startsWith(ROOT)) return send(res, 403, 'Forbidden', 'text/plain');
+      if (!file.startsWith(ROOT) || path.basename(file).startsWith('.')) return send(res, 403, 'Forbidden', 'text/plain');
       fs.readFile(file, (err, data) => {
         if (err) return send(res, 404, 'Not found', 'text/plain');
         send(res, 200, data, TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream');

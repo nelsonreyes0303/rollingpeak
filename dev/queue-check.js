@@ -406,7 +406,7 @@ window.__qcBench=function(){
     ok(p.level==="lowint" && !state.queue.includes("W2"), "changing the category of a benched player does not put them in line");
     T.now+=5*60000; checkIn("W2");
     ok(p.in && !p.benched && state.queue.filter(x=>x==="W2").length===1, "checked in again: back in line once");
-    ok(p.checkedInAt===at && p.waitSince===wait, "the bench keeps their arrival time and wait");
+    ok(p.checkedInAt===at && p.waitSince===wait+5*60000, "the bench keeps their arrival time and pauses their wait");
     P("W1").checkedInAt=at-60000; P("W6").games=2;
     const row=n=>ciRows(ciEntries()).find(r=>r.p.name===n);
     ciSid="live"; ok(row("W1").behind===2, "check-in board: an earlier arrival with fewer games is flagged");

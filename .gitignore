@@ -10,3 +10,5 @@ data/live.json
 data/live.json.tmp
 data/live.ver
 data/audit/
+data/.checkin
+data/.checkin.tmp

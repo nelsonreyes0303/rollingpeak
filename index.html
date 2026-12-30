@@ -908,6 +908,49 @@ window.addEventListener("error",function(e){
   .tv-empty p{font-size:2.4vh;color:var(--muted);margin:0}
   .tv-hint{position:fixed;bottom:3vh;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:1vh 1.6vw;border-radius:999px;font-size:1.7vh;cursor:pointer;z-index:3;box-shadow:var(--shadow)}
 
+  /* self check-in on the TV: the big code before the first game, a small one under the standings after */
+  .qrbox{background:#fff;border-radius:12px;overflow:hidden;line-height:0}
+  .tv-right.qr{grid-template-rows:auto minmax(0,1fr) auto}
+  .tv-qr{display:flex;align-items:center;gap:1.2vw;padding:1.2vh;border-radius:1.8vh;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .tv-qr .qrbox{width:20vh;flex:none;border-radius:1vh}
+  .tv-qr b{display:block;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:2.6vh;line-height:1.2} .tv-qr span{display:block;font-size:1.7vh;color:var(--muted);margin-top:.6vh}
+  .tv-check{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:5vw}
+  .tv-check .qrbox{width:min(68vh,42vw);flex:none;border-radius:2vh;box-shadow:var(--shadow)}
+  .tv-ct{max-width:40vw} .tv-ct h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:7.4vh;line-height:1.1;margin:0 0 1.4vh} .tv-ct p{font-size:2.6vh;color:var(--muted);margin:0;line-height:1.4}
+  .tv-cc{margin:4vh 0;padding:2.4vh 1.8vw;border-radius:1.8vh;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:.8vh;font-size:2.2vh;color:var(--muted)}
+  .tv-cc b{color:var(--fg);overflow-wrap:anywhere} .tv-cc strong{font-size:8vh;line-height:1;letter-spacing:.14em;color:var(--fg);font-variant-numeric:tabular-nums} .tv-ct .tv-cn b{color:var(--fg);font-size:3.4vh}
+
+  /* self check-in on the admin's screen */
+  .self-reqs[hidden]{display:none}
+  .self-reqs{border:1px solid var(--accent);border-radius:14px;background:var(--panel);padding:8px 12px;margin-bottom:8px}
+  .self-h{font-weight:800;font-size:.82rem;padding:2px 0 4px}
+  .self-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)} .self-row:first-child{border-top:0}
+  .self-n{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+  .self-row select{padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--txt);font:inherit;font-size:.85rem}
+  .self-qr{display:flex;gap:18px;align-items:center;flex-wrap:wrap} .self-qr .qrbox{width:230px;flex:none;border:1px solid var(--line)}
+  .self-side{display:flex;flex-direction:column;gap:6px;flex:1 1 180px} .self-code{font-size:2.6rem;letter-spacing:.14em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .self-acts,.self-seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .self-sec{margin-top:18px;display:flex;flex-direction:column;gap:6px} .self-warn{color:var(--danger);font-size:.86rem;margin:12px 0 0}
+
+  /* the player's own page */
+  body.me-on{overflow:hidden}
+  .me{position:fixed;inset:0;z-index:250;overflow:auto;background:var(--bg);color:var(--txt);-webkit-overflow-scrolling:touch} .me.hidden{display:none}
+  .me-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)} .me-top img{width:32px;height:32px;border-radius:50%} .me-top button{margin-left:auto}
+  .me-body{max-width:520px;margin:0 auto;padding:18px 16px 48px;display:flex;flex-direction:column;gap:14px}
+  .me-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;display:flex;flex-direction:column;gap:12px}
+  .me h2{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.7rem;line-height:1.15;margin:0;overflow-wrap:anywhere} .me p{margin:0;line-height:1.45} .me-dim{color:var(--muted);font-size:.88rem;text-align:center} .me-dim:empty{display:none}
+  .me-err{color:var(--danger);font-weight:600}
+  .me-in{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--txt);font:inherit;font-size:1.05rem;outline:none} .me-in:focus{border-color:var(--accent)} .me-in.code{font-size:2rem;text-align:center;letter-spacing:.3em}
+  .me-go{padding:15px;font-size:1.05rem;background:var(--accent);color:var(--ink)} .me-go.alt{background:transparent;border:1px solid var(--line);color:var(--txt);font-size:.95rem;padding:13px} .me-go:disabled{opacity:.6}
+  .me-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto} .me-name{display:flex;align-items:center;gap:8px;text-align:left;padding:13px 14px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:1rem;flex:none} .me-name span{flex:1;min-width:0;overflow-wrap:anywhere} .me-name i{font-style:normal;font-weight:600;font-size:.74rem;color:var(--muted)}
+  .me-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px} .me-lv button{padding:13px 8px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:.95rem} .me-lv button.on{border-color:var(--accent);background:var(--accent);color:var(--ink)}
+  .me-who{color:var(--muted);font-weight:600;font-size:.9rem} .me-now.hot{border:2px solid var(--int);background:var(--int-soft)} .me-now.next{border:2px solid var(--accent)}
+  .me-tag{font-weight:700;font-size:.84rem;color:var(--muted)}
+  .me-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px} .me-vs div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);min-width:0} .me-vs span,.me-stats span{display:block;font-size:.72rem;color:var(--muted);font-weight:600} .me-vs b{line-height:1.35;overflow-wrap:anywhere}
+  .me-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center} .me-stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 6px} .me-stats b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+  .me-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .me-link{background:none;color:var(--muted);text-decoration:underline;font-weight:500;padding:8px}
+  .me .lv-block .rsearch,.me .lv-block .lv-you{display:none}
+
   /* ---- match intro: "A & B vs C & D", with Korean food fighters ---- */
   .vs-ov{position:fixed;inset:0;z-index:450;overflow:hidden;background:#0b0a0a;color:#fff;font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;opacity:0;pointer-events:none}
   .vs-ov.hidden{display:none}
@@ -993,6 +1036,7 @@ window.addEventListener("error",function(e){
   <div class="toolbar">
     <button class="btn-accent btn-sm admin-only" id="opBtn">▶ Start open play</button>
     <button class="btn btn-sm admin-only" id="tvOpenBtn" title="Open TV mode in its own window. Drag it to the TV, then click it once for full screen and sound.">📺 TV</button>
+    <button class="btn btn-sm admin-only" id="selfBtn" title="The QR code players scan to check themselves in" hidden>📱 Check-in QR</button>
     <span id="opStatus" class="hint" style="font-weight:700"></span>
     <button class="btn btn-sm admin-only" id="addCourt">+ Court</button>
     <button class="btn-ghost btn-sm admin-only" id="undoBtn" title="Undo the last action — shuffle, drag, start, or game">↶ Undo</button>
@@ -1001,6 +1045,7 @@ window.addEventListener("error",function(e){
 
   <!-- TOP: courts -->
   <div class="main-top">
+    <div class="self-reqs admin-only" id="selfReqs" hidden></div>   <!-- requests from players' phones that need the organizer -->
     <div class="courts" id="courts"></div>
   </div>
 
@@ -1066,6 +1111,7 @@ window.addEventListener("error",function(e){
     <h1 class="sr-only">Rolling Peak</h1>
     <p class="home-lead">Open play nights, standings, and the moments between games — all in one place.</p>
     <div class="home-ctas">
+      <button type="button" class="btn-accent" id="landingCheckin" hidden>Check in</button>
       <button type="button" class="btn-accent" id="landingLive" hidden>View live open play</button>
       <button type="button" class="btn-accent" id="landingHistory">Open play history</button>
       <button type="button" class="btn-accent" id="landingGoCourts" hidden>Open courts</button>
@@ -1286,6 +1332,15 @@ window.addEventListener("error",function(e){
   </div>
 </div>
 
+<div id="selfModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="selfTitle">
+  <div class="modalcard">
+    <div class="modalhead"><b id="selfTitle">📱 Player check-in</b><button class="btn-ghost btn-sm" id="selfClose">Close</button></div>
+    <div id="selfBody" class="modalbody"></div>
+  </div>
+</div>
+
+<div id="meView" class="me hidden"></div>
+
 <div id="playerModal" class="modal hidden">
   <div class="modalcard">
     <div class="modalhead"><b id="playerTitle">Player</b><button class="btn-ghost btn-sm" id="playerClose">Close</button></div>
@@ -1317,7 +1372,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-29a";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-29b";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1329,6 +1384,7 @@ function syncAdminUI(){
   const on=isAdmin();
   const live=!!(state.session&&state.session.active);
   document.body.classList.toggle("admin-on", on);
+  if(on) setTimeout(selfStart,0);
   const nav=$("navAdminBtn"); if(nav) nav.hidden=on;
   const landAdmin=$("landingAdmin");
   const landGo=$("landingGoCourts");
@@ -1501,7 +1557,7 @@ async function pushLive(){
     else if(j.conflict){
       const theirs=j.state?JSON.stringify(j.state):"";
       if(theirs===js){ live.version=j.version; live.json=js; }       // our earlier push did land; the reply just got lost
-      else { applyLive(j, "Another device changed the open play first — showing the latest. Please redo your last action."); audit("liveConflict","another device saved first (version "+j.version+"); this device's change after "+auditLastAct+" was not kept"); }
+      else { applyLive(j, js===self_.quiet?""/* only players' own check-ins: they run again by themselves */:"Another device changed the open play first — showing the latest. Please redo your last action."); audit("liveConflict","another device saved first (version "+j.version+"); this device's change after "+auditLastAct+" was not kept"); }
     }
     else toast(j.error||"Could not save the live open play to the website");
   }catch(e){
@@ -1538,9 +1594,9 @@ function applyLive(j, msg){
   else if(!wasActive&&nowActive) toast("Open play started on another device");
   return true;
 }
-async function pollLive(){
+async function pollLive(hiddenToo){
   if(!server.on||!server.live) return;
-  if(live.pushing||live.dirty||(document.visibilityState==="hidden"&&!tvMode)) return;   // a TV tab being cast can be "hidden" and still on screen
+  if(live.pushing||live.dirty||(document.visibilityState==="hidden"&&!tvMode&&!hiddenToo)) return;   // a TV tab being cast can be "hidden" and still on screen
   try{
     const r=await fetch(API+"?action=live&v="+live.version+"&t="+Date.now(),{cache:"no-store"});
     const j=await r.json();
@@ -1551,7 +1607,7 @@ async function pollLive(){
 }
 function schedulePoll(){
   clearTimeout(live.pollTimer);
-  live.pollTimer=setTimeout(async()=>{ await pollLive(); schedulePoll(); }, 1500);   // "same" replies are tiny, so the TV can afford to ask often
+  live.pollTimer=setTimeout(async()=>{ await pollLive(); schedulePoll(); }, meMode&&!(me&&me.req)?4000:1500);   // "same" replies are tiny, so the TV can afford to ask often
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pollLive(); });
 /* First contact with the website: take its live open play, or seed it from this device if it has none yet. */
@@ -1834,8 +1890,8 @@ const MAX_FIXED_GROUPS=2;
 function pinnedGroups(){ return Math.min(MAX_FIXED_GROUPS, Math.max(0, (state.courts||[]).length - 1)); }
 function keepFront(){ return pinnedGroups()*4; }
 /* The wait clock measures time since a player's last game, so only finishing one restarts it. Joining the
-   queue just starts it the first time; being benched and brought back, or having a game cancelled, leaves
-   it running, because none of that gave them a game. */
+   queue just starts it the first time; having a game cancelled leaves it running, because that gave them no
+   game. A break pauses it (see checkIn): players can bench themselves, and resting must not move anyone up. */
 function enqueue(id){ if(!inPlay(id)){ dequeueId(id); return; }   // they left mid-game
   const p=P(id); if(p&&!p.waitSince) p.waitSince=Date.now(); state.queue=state.queue.filter(x=>x!==id); state.queue.push(id); }
 function dequeueId(id){ state.queue=state.queue.filter(x=>x!==id); }
@@ -2468,7 +2524,8 @@ function addPlayers(text){
 /* ---------- check-in ----------
    A category says how someone plays; checking in says they are here tonight. Only a player with both is in
    the queue, so tiers can be set days ahead (from the RSVP list, say) without putting anyone in line.
-   Bench is a break: they leave the line but keep their category, arrival time and wait, and Check in brings them back.
+   Bench is a break: they leave the line but keep their category, arrival time and the wait they had built up; the wait
+   does not grow while they sit out. Check in brings them back.
    Ending the night checks everyone out. */
 function inPlay(id){ const p=P(id); return !!(p && p.level && p.in); }
 /* Put a checked-in player with a category into the line, with the late-joiner baseline. */
@@ -2498,7 +2555,8 @@ function checkOutAll(){
 function checkIn(id){
   const p=P(id); if(!p||p.in) return;
   if(!p.level){ toast(p.name+" needs a category before check-in"); return; }   // no tier, no place in the line
-  const back=!!(p.benched && p.checkedInAt);          // off the bench: they arrived earlier, so both clocks carry on
+  const back=!!(p.benched && p.checkedInAt);          // off the bench: they arrived earlier, so both clocks carry on, less the time they sat out
+  if(back && p.benchedAt && p.waitSince) p.waitSince+=Math.max(0, Date.now()-Math.max(p.benchedAt,p.waitSince));
   p.benchMs=back ? benchTime(p) : 0;                  // time sat out so far, for the check-in board
   p.in=true; p.benched=false; p.benchedAt=null;
   if(!back) p.checkedInAt=p.waitSince=Date.now();    // the wait starts when they arrive, not when the night did
@@ -2726,6 +2784,7 @@ function showLanding(){
   const liveBtn=$("landingLive");
   const histBtn=$("landingHistory");
   if(liveBtn) liveBtn.hidden=!live;
+  const inBtn=$("landingCheckin"); if(inBtn){ inBtn.hidden=!selfOpen()||isAdmin(); inBtn.textContent=meHere()&&me.pid?"My games tonight":"Check in"; }
   if(histBtn){
     histBtn.textContent=live?"Past open plays":"Open play history";
     histBtn.className=live?"btn btn-sm":"btn-accent";
@@ -2770,7 +2829,7 @@ async function startOP(opts){
   name=name.trim()||def;
   const now=Date.now();
   Object.values(state.players).forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.grp=null;p.pg=0;p.partner=null;p.waitSince=now;p.checkedInAt=p.in?now:null;p.benched=false;p.benchedAt=null;p.benchMs=0; });
-  state.games=0; state.log=[];
+  state.games=0; state.log=[]; state.ciDone={}; state.ciNotes=[]; self_.ops=[];
   state.courts.forEach(c=>{ c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false; });
   state.queue=Object.keys(state.players).filter(inPlay);              // fresh line-up of the checked-in, in the order players were added
   state.qlocked=[]; state.manualSig=null; state.locked=false; state.frontPinned=[];   // last night's locks, pins and drags don't carry over
@@ -2878,19 +2937,20 @@ async function endOP(){
   state.history.unshift({ id:sid, name:state.session.name||"", startedAt:state.session.startedAt, endedAt:Date.now(), games:state.games, players:standings(), log:(state.log||[]).slice(), checkins, photos:[] });
   state.session={active:false,startedAt:null};
   Object.values(state.players).forEach(p=>{ p.in=false; p.benched=false; });   // the night is over: everyone is checked out
-  state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
+  state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null; state.ciDone={}; state.ciNotes=[];
   audit("endOpenPlay", state.history[0]?state.history[0].name+" · "+state.history[0].games+" games":"", sid);
   commit(); openSessionPage(sid); openPodium(sid); toast("Open play ended — saved to history");
 }
 async function toggleOP(){ if(!(await requireAdmin())) return; state.session.active ? endOP() : openStartChooser(); }
 let undoStack=[];
-function pushUndo(withHistory){ try{ const snap={players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
+function pushUndo(withHistory){ try{ const snap={t:Date.now(),players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
 function undo(){
   if(!undoStack.length){ toast("Nothing to undo"); return; }
   audit("undo","reverted last action");
   const s=JSON.parse(undoStack.pop());
   state.players=s.players; state.queue=s.queue; state.courts=s.courts; state.games=s.games; state.log=s.log; state.manualSig=s.manualSig; state.challenge=s.challenge; state.locked=s.locked;
   state.qlocked=s.qlocked; state.frontPinned=s.frontPinned;   // the 🔒 locks and held groups belong to that line
+  selfAfterUndo(s.t);
   if(s.history) state.history=s.history;                    // a history edit snapshots the saved sessions too
   commit(); refreshHistoryViews(); toast("Undone");
 }
@@ -4232,6 +4292,7 @@ function render(){
   const ob=$("opBtn"); if(ob){ const on=state.session&&state.session.active; ob.textContent=on?"⏹ End open play":"▶ Start open play"; ob.className="btn-sm "+(on?"btn opactive":"btn-accent"); }
   renderCourts(); renderQueue(); renderRoster(); renderBoard(); renderLiveLog();
   if(tvMode) renderTv();
+  renderMe(); selfRenderAdmin();
   if($("ciModal") && !$("ciModal").classList.contains("hidden") && ciSid==="live") renderCiBoard();   // the board follows the night while it is open
   const playing=state.courts.reduce((n,c)=>n+(c.seats.every(x=>x)?4:0),0);
   $("stRoster").textContent=Object.keys(state.players).length;
@@ -4539,6 +4600,11 @@ function renderTv(){
     tvSeen=null; return;
   }
   tvWasActive=true;
+  const qr=selfTvInfo();
+  if(selfTvBig(qr)){                                    // players are arriving: the check-in code fills the screen
+    el.innerHTML=tvTop(true)+selfTvScreen(qr)+(tvUnlocked?'':'<div class="tv-hint" data-tvact="unlock">Click anywhere for full screen and sound</div>');
+    tvDetectStarts(); return;
+  }
   const box=$("tvStand"), keepTop=box?box.scrollTop:0;
   const {groups}=queueGroups(), preview=groups.slice();
   const n=state.courts.length;
@@ -4561,8 +4627,8 @@ function renderTv(){
     +'<div class="tv-main"><section class="tv-left">'
       +'<h2 class="tv-h">On the courts</h2><div class="tv-courts" style="grid-template-columns:repeat('+Math.max(1,Math.min(n,3))+',minmax(0,1fr))">'+(courts||'<div class="tv-wait">No courts set up</div>')+'</div>'
       +'<h2 class="tv-h next">Who\'s next <small>'+state.queue.length+' waiting</small></h2><div class="tv-next">'+grp(groups[0],0)+grp(groups[1],1)+'</div>'
-    +'</section><aside class="tv-right"><h2 class="tv-h">Standings <small>'+pl.length+' played</small></h2>'
-      +'<div class="tv-stand" id="tvStand"><table class="tv-lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>G</th><th>+/−</th></tr></thead><tbody>'+rows+'</tbody></table></div></aside></div>'
+    +'</section><aside class="tv-right'+(qr?' qr':'')+'"><h2 class="tv-h">Standings <small>'+pl.length+' played</small></h2>'
+      +'<div class="tv-stand" id="tvStand"><table class="tv-lb"><thead><tr><th>#</th><th>Player</th><th>W–L</th><th>G</th><th>+/−</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(qr?selfTvCorner(qr):'')+'</aside></div>'
     +(tvUnlocked?'':'<div class="tv-hint" data-tvact="unlock">Click anywhere for full screen and sound</div>');
   const b2=$("tvStand"); if(b2) b2.scrollTop=keepTop;
   tvFit(el); tvAutoScroll(); tvDetectStarts();
@@ -4779,6 +4845,421 @@ window.addEventListener("storage",e=>{                  // the admin window in t
 });
 window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) enterTv(false); else if(location.hash!=="#tv"&&tvMode) exitTv(); });   // typing or bookmarking #tv works without a reload
 
+/* ---------- self check-in ----------
+   Players scan the QR code on the TV and check themselves in on their own phone, then follow their own place in line.
+   A phone never writes the live open play: it leaves a request on the website (api.php ciSend), an admin device runs it
+   through the same check-in as the buttons here, and the outcome goes into state.ciDone, which every phone already
+   reads with the live open play. saveLive clears the finished requests in the same step, so if this device's push is
+   refused because another admin was first, the request is still there and is simply run again on the newer copy.
+   Needs the website (api.php) and an admin device that is open. */
+const SELF_TV_KEY="rp_checkin_tv", SELF_ME_KEY="rp_me";
+const SELF_TICK_MS=2000, SELF_KEEP=300;
+const self_={box:null, busy:false, off:false, started:false, tab:Math.random().toString(36).slice(2,6), quiet:"", ops:[], reqKey:"", ready:false};
+function selfUrl(code){ return location.origin+location.pathname+"#checkin"+(code?"="+code:""); }
+function selfOpen(){ return !!(server.on && server.live && state.session && state.session.active); }
+
+/* ---- the admin device: pick up the requests and run them ---- */
+/* A worker's timer keeps going while this window is behind another one; a page's own timers are slowed to a crawl. */
+function selfStart(){
+  if(self_.started) return; self_.started=true;
+  const plain=()=>setInterval(selfTick,SELF_TICK_MS);
+  try{
+    const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),"+SELF_TICK_MS+")"],{type:"text/javascript"})));
+    w.onmessage=()=>selfTick(); w.onerror=()=>{ w.terminate(); plain(); };
+  }catch(e){ plain(); }
+}
+async function selfTick(){
+  if(self_.busy || self_.off || !isAdmin() || !adminKey()) return;
+  if(!selfOpen() || live.version<1){ if(self_.box){ self_.box=null; selfShare(); selfRenderAdmin(); } return; }
+  self_.busy=true;
+  try{ selfTake(await api("ciInbox",{dev:deviceTag()+"-"+self_.tab})); await selfRun(); }
+  catch(e){ console.warn("check-in requests", e); }                     // offline for a moment: the next tick tries again
+  finally{ self_.busy=false; }
+}
+function selfTake(j){
+  if(!j || !j.ok){ if(j && /unknown action/i.test(j.error||"")){ self_.off=true; } return; }   // an older api.php
+  if(String(j.sid)!==String(state.session&&state.session.id)) return;   // this device is a step behind: wait for the poll
+  self_.box=j; selfShare(); selfRenderAdmin();
+}
+async function selfRun(){
+  const b=self_.box; if(!b || !b.lead || !b.items.some(selfAuto)) return;
+  await pollLive(true);                                                 // work on the newest copy, even in a hidden window
+  if(!selfOpen() || String(b.sid)!==String(state.session.id)) return;
+  if(live.pushing || live.dirty || dragSrc) return;                     // something of yours is on its way: next tick
+  const todo=b.items.filter(selfAuto); if(!todo.length) return;
+  todo.forEach(i=>selfApply(i, i.level));
+  self_.quiet=liveJson();
+  selfRenderAdmin();
+}
+function selfDone(i){ return !!(state.ciDone && state.ciDone[i.id]); }
+/* Requests that need no decision: a regular with their usual category, and anything about a break or leaving.
+   A new name, a first category or a changed one waits for the organizer, because it decides who they play with. */
+function selfAuto(i){
+  if(selfDone(i) || i.type==="new") return false;
+  const p=P(i.pid); if(!p) return true;                                 // removed from the roster: answered with a no
+  return i.type!=="in" || (!!p.level && p.level===i.level);
+}
+function selfAsks(){ return self_.box && selfOpen() && String(self_.box.sid)===String(state.session.id) ? self_.box.items.filter(i=>!selfDone(i)&&!selfAuto(i)) : []; }
+function selfMark(id,r,pid){
+  const d=state.ciDone=state.ciDone||{}; d[id]=pid?{r,pid}:{r};
+  const k=Object.keys(d); for(let n=0;n<k.length-SELF_KEEP;n++) delete d[k[n]];
+}
+/* Run one request. level is the category to use: the one asked for, or the one the organizer picked instead. */
+function selfApply(i, level){
+  const pick=[selSwap,selPair];                                         // a tap you have started is kept
+  const op={type:i.type, pid:i.pid, name:i.name, level, t:Date.now()};
+  if(i.type==="new"){
+    const same=Object.values(state.players).find(p=>p.name.trim().toLowerCase()===i.name.trim().toLowerCase());
+    op.pid=same?same.id:"p"+(state.seq++);
+  }else if(!P(i.pid)){ selfMark(i.id,"no"); commit(); return; }
+  audit("fromPhone", (i.name||nmsafe(i.pid))+": "+({in:"check in",new:"check in, not on the list",bench:"take a break",back:"back from the break",out:"check out"}[i.type])+(i.level?" as "+lvlName(i.level)+(level!==i.level?" (organizer chose "+lvlName(level)+")":""):""));
+  selfMark(i.id,"ok",op.pid);
+  selfNote(op); selfPerform(op);
+  self_.ops.push(op); if(self_.ops.length>300) self_.ops.shift();
+  commit();
+  if(pick[0]||pick[1]){ [selSwap,selPair]=pick; render(); }
+}
+function selfPerform(op){
+  const id=op.pid;
+  if(op.type==="new" && !P(id)) state.players[id]={id,name:op.name,level:null,in:false,openMix:true,qkey:0,games:0,wins:0,losses:0,pg:0};
+  const p=P(id); if(!p) return;
+  if(op.type==="in"||op.type==="new"){
+    if(p.level!==op.level) setLevel(id,op.level);
+    checkIn(id);
+  }
+  else if(op.type==="bench") benchPlayer(id);
+  else if(op.type==="back") checkIn(id);
+  else if(op.type==="out"){ if(p.in) checkOut(id); else p.benched=false; }
+}
+/* Someone in the next games stepping out changes a match other players are counting on, so it stays on screen until dismissed. */
+function selfNote(op){
+  if(op.type!=="bench" && op.type!=="out") return;
+  const gi=queueGroups().groups.slice(0,Math.max(1,pinnedGroups())).findIndex(g=>g.includes(op.pid)); if(gi<0) return;
+  (state.ciNotes=state.ciNotes||[]).push({id:"n"+op.t+op.pid, t:op.t, m:nmsafe(op.pid)+(op.type==="bench"?" is taking a break":" checked out")+" and left "+(gi?"Group "+(gi+1):"Next up")});
+  if(state.ciNotes.length>10) state.ciNotes.shift();
+}
+/* Undo puts back an older copy of the night. What players did on their phones since then was not the action being undone, so it is run again. */
+function selfAfterUndo(since){
+  if(!since) return;
+  self_.ops.filter(o=>o.t>since).forEach(o=>{
+    const was=P(o.pid)&&P(o.pid).in;
+    selfPerform(o);
+    const p=P(o.pid); if(p&&!was&&(o.type==="in"||o.type==="new")&&p.in) p.checkedInAt=p.waitSince=o.t;
+  });
+}
+function selfAnswer(id, yes, level){
+  const i=self_.box && self_.box.items.find(x=>x.id===id); if(!i || selfDone(i)) return;
+  if(yes) selfApply(i, level||i.level);
+  else{ audit("phoneDeclined", (i.name||nmsafe(i.pid))+" · "+i.type); selfMark(i.id,"no"); commit(); toast("Declined — their phone tells them to see you"); }
+  selfRenderAdmin();
+}
+async function selfSet(op,value){
+  try{ const j=await api("ciSet",{op, value:value||"", dev:deviceTag()+"-"+self_.tab}); if(j.ok){ selfTake(j); return true; } toast(j.error||"Could not change that"); }
+  catch(e){ toast("Could not reach the website"); }
+  return false;
+}
+
+/* ---- the admin device: what it shows ---- */
+function selfRenderAdmin(){
+  const btn=$("selfBtn"); if(btn) btn.hidden=!(self_.box&&selfOpen());
+  const el=$("selfReqs"); if(!el) return;
+  const asks=isAdmin()?selfAsks():[], notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[];
+  const key=JSON.stringify([asks.map(i=>[i.id,P(i.pid)&&P(i.pid).level,P(i.pid)&&P(i.pid).name]),notes.map(n=>n.id)]);
+  if(key!==self_.reqKey){                                               // redrawn only on a change, so an open category list stays open
+    self_.reqKey=key; el.hidden=!(asks.length||notes.length);
+    el.innerHTML=(asks.length?'<div class="self-h">📱 Waiting for your OK</div>':'')+asks.map(i=>{
+      const p=P(i.pid), why=i.type==="new"?"not on the list":p&&p.level?"usually "+lvlName(p.level):"no category yet";
+      return '<div class="self-row"><span class="self-n"><b>'+esc(i.type==="new"?i.name:nmsafe(i.pid))+'</b> <span class="hint">'+esc(why)+'</span></span>'
+        +'<select data-selflevel="'+esc(i.id)+'" aria-label="Category">'+LVLS.map(l=>'<option value="'+l+'"'+(l===i.level?' selected':'')+'>'+lvlName(l)+'</option>').join("")+'</select>'
+        +'<button class="btn-accent btn-sm" data-selfyes="'+esc(i.id)+'">Approve</button><button class="btn-ghost btn-sm" data-selfno="'+esc(i.id)+'">Decline</button></div>';
+    }).join("")+notes.map(n=>'<div class="self-row note"><span class="self-n">☕ '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
+  }
+  if(!$("selfModal").classList.contains("hidden")) selfRenderModal();
+}
+function selfRenderModal(){
+  const b=self_.box, el=$("selfBody"); if(!b){ $("selfModal").classList.add("hidden"); return; }
+  const names=b.phones.filter(id=>P(id)).sort((x,y)=>nm(x).localeCompare(nm(y)));
+  const key=JSON.stringify([b.code,b.big,names.map(nm)]); if(el.dataset.key===key) return; el.dataset.key=key;
+  const local=/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  el.innerHTML='<div class="self-qr"><div class="qrbox">'+qrSvg(selfUrl(b.code))+'</div><div class="self-side"><span class="hint">Tonight\'s code</span><b class="self-code">'+esc(b.code)+'</b>'
+    +'<span class="hint">Without a camera: open<br><b>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</b><br>and tap Check in</span>'
+    +'<div class="self-acts"><button class="btn btn-sm" data-selfprint>🖨 Print</button><button class="btn-ghost btn-sm" data-selfnew>New code</button></div></div></div>'
+    +(local?'<p class="self-warn">You opened the app on this computer only, so phones cannot reach this address. Open the website itself to get a code that works.</p>':'')
+    +'<div class="self-sec"><b>On the TV</b><div class="self-seg">'+[["auto","Automatic"],["on","Big QR"],["off","Small QR"]].map(([v,t])=>'<button class="btn-sm '+(b.big===v?"btn-accent":"btn-ghost")+'" data-selfbig="'+v+'">'+t+'</button>').join("")+'</div>'
+    +'<span class="hint">Automatic: big until the first game starts, then small in the corner.</span></div>'
+    +'<div class="self-sec"><b>Phones checked in: '+names.length+'</b><span class="hint">Reset a player who changed phones, or whose name someone else took.</span>'
+    +names.map(id=>'<div class="self-row"><span class="self-n">'+esc(nm(id))+'</span><button class="btn-ghost btn-sm" data-selfreset="'+esc(id)+'">Reset phone</button></div>').join("")+'</div>';
+}
+function selfPrint(){
+  const b=self_.box, w=window.open("","_blank","width=700,height=900"); if(!b||!w){ toast("Allow pop-ups to print the code"); return; }
+  w.document.write('<!doctype html><title>Check-in</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px"><h1 style="font-size:40px;margin:0 0 6px">Rolling Peak</h1><p style="font-size:26px;margin:0 0 24px">Scan to check in</p><div style="width:420px;margin:0 auto">'+qrSvg(selfUrl(b.code))+'</div><p style="font-size:20px">Tonight\'s code: <b>'+esc(b.code)+'</b><br>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</p></body>');
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),200);
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-selfyes],[data-selfno],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
+  const d=t.dataset;
+  if(d.selfyes){ const s=document.querySelector('[data-selflevel="'+d.selfyes+'"]'); selfAnswer(d.selfyes,true,s&&s.value); }
+  else if(d.selfno) selfAnswer(d.selfno,false);
+  else if(d.selfnote){ state.ciNotes=(state.ciNotes||[]).filter(n=>n.id!==d.selfnote); save(); selfRenderAdmin(); }
+  else if(d.selfbig) selfSet("big",d.selfbig);
+  else if(d.selfprint!==undefined) selfPrint();
+  else if(d.selfnew!==undefined){ if(confirm("Make a new code?\n\nThe old QR code stops working, printed copies included. Players already checked in stay in.") && await selfSet("code")) toast("New code — the TV shows it now"); }
+  else if(d.selfreset){ if(confirm("Free "+nm(d.selfreset)+" from the phone that checked them in?\n\nThey stay in the queue. The next phone that picks this name gets it.") && await selfSet("reset",d.selfreset)) toast("Phone reset"); }
+});
+$("selfBtn").addEventListener("click",()=>{ if(!isAdmin()||!self_.box) return; $("selfBody").dataset.key=""; $("selfModal").classList.remove("hidden"); selfRenderModal(); });
+$("selfClose").addEventListener("click",()=>$("selfModal").classList.add("hidden"));
+$("selfModal").addEventListener("click",e=>{ if(e.target===$("selfModal")) $("selfModal").classList.add("hidden"); });
+
+/* ---- the TV ----
+   The code is not part of the live open play (anyone can read that from home). The admin window hands it to the TV
+   window through this browser's storage, so the TV has to be opened from the computer that is logged in. */
+function selfShare(){
+  const b=self_.box, v=b?JSON.stringify({sid:String(b.sid),code:b.code,big:b.big}):null;
+  try{ if(localStorage.getItem(SELF_TV_KEY)===v) return; v?localStorage.setItem(SELF_TV_KEY,v):localStorage.removeItem(SELF_TV_KEY); }catch(e){}
+  if(tvMode) renderTv();
+}
+function selfTvInfo(){
+  try{ const j=JSON.parse(localStorage.getItem(SELF_TV_KEY)||"null"); return j && state.session.active && j.sid===String(state.session.id) ? j : null; }catch(e){ return null; }
+}
+function selfTvBig(q){ return !!q && (q.big==="on" || (q.big!=="off" && !state.games && !state.courts.some(c=>c.seats.every(x=>x)))); }
+function selfTvScreen(q){
+  const n=Object.values(state.players).filter(p=>p.in).length;
+  return '<div class="tv-check"><div class="qrbox">'+qrSvg(selfUrl(q.code))+'</div><div class="tv-ct"><h2>Scan to check in</h2><p>Then follow your games and your place in line on your phone.</p>'
+    +'<div class="tv-cc"><span>Can\'t scan? Go to <b>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</b> and tap Check in</span><span>Tonight\'s code</span><strong>'+esc(q.code)+'</strong></div>'
+    +'<p class="tv-cn"><b>'+n+'</b> player'+(n===1?"":"s")+' checked in</p></div></div>';
+}
+function selfTvCorner(q){ return '<div class="tv-qr"><div class="qrbox">'+qrSvg(selfUrl(q.code))+'</div><div><b>Scan to check in</b><span>and follow your games on your phone</span></div></div>'; }
+window.addEventListener("storage",e=>{ if(tvMode && e.key===SELF_TV_KEY) renderTv(); });
+
+/* ---- the player's phone ---- */
+let meMode=false, me=null, meWasCourt="";
+const meUi={code:"", screen:"", pid:"", level:"", q:"", err:"", busy:false, isNew:false, name:""};
+try{ me=JSON.parse(localStorage.getItem(SELF_ME_KEY)||"null"); }catch(e){}
+function meSave(){ try{ me?localStorage.setItem(SELF_ME_KEY,JSON.stringify(me)):localStorage.removeItem(SELF_ME_KEY); }catch(e){} }
+function meHere(){ return !!(me && state.session && state.session.active && me.sid===String(state.session.id)); }
+function meToken(){ return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+function enterMe(code){
+  meMode=true; if(code){ meUi.code=code; meUi.err=""; }
+  document.body.classList.add("me-on"); $("meView").classList.remove("hidden");
+  try{ history.replaceState(null,"",location.pathname+location.search+"#checkin"); }catch(e){}   // the code is not left in the address bar
+  if(code && !meHere()){ me={sid:"",code}; meSave(); }                   // so a refresh does not ask for it again
+  else if(!code && me && me.code) meUi.code=me.code;
+  meUi.screen=""; renderMe(); schedulePoll();
+}
+function exitMe(){
+  meMode=false; document.body.classList.remove("me-on"); $("meView").classList.add("hidden"); $("meView").innerHTML=""; meUi.screen="";
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  schedulePoll();
+}
+/* The organizer's device has answered: note the outcome. */
+function meSettle(){
+  if(!meHere() || !me.req) return;
+  const d=state.ciDone && state.ciDone[me.req.id]; if(!d) return;
+  if(d.r==="ok"){ if(d.pid) me.pid=d.pid; meUi.err=""; }
+  else{ meUi.err="The organizer could not confirm your check-in. Please see them at the desk, or try again."; if(me.req.type==="in"||me.req.type==="new") me.pid=""; }
+  me.req=null; meSave();
+}
+async function meSend(type, o){
+  if(meUi.busy) return; meUi.busy=true; meUi.err=""; renderMe();
+  o=o||{};
+  const first=type==="in"||type==="new", keep=meHere()&&me.token&&(!first||me.pid===o.pid);
+  const token=keep?me.token:meToken(), pid=type==="new"?"":(o.pid||me.pid), code=meUi.code||(me&&me.code)||"";
+  try{
+    const j=await api("ciSend",{token,type,player:pid,name:o.name||"",level:o.level||"",code});
+    if(j.ok) { me={sid:String(j.sid),pid,token,code,req:{id:j.id,type,at:Date.now(),name:o.name||nm(pid)}}; meSave(); meUi.pid=""; meUi.isNew=false; }
+    else{
+      meUi.err=j.error||"That did not work. Please try again.";
+      if(j.reason==="code"){ meUi.code=""; if(me) me.code=""; }
+      if(j.reason==="taken"||j.reason==="gone"){ if(!first){ me={sid:"",code}; meSave(); } meUi.pid=""; }
+      if(j.reason==="exists"){ meUi.isNew=false; meUi.q=o.name||""; }
+    }
+  }catch(e){ meUi.err="No connection. Check your internet and try again."; }
+  meUi.busy=false; meUi.screen=""; renderMe(); pollLive(); schedulePoll();
+}
+function meWhich(){
+  if(!self_.ready) return "loading";
+  if(!server.on || !server.live) return "offline";
+  if(!state.session.active) return "closed";
+  meSettle();
+  if(meHere()){
+    if(me.req && (me.req.type==="new" || (me.req.type==="in" && !(P(me.pid)&&P(me.pid).in)))) return "pending";
+    if(me.pid && P(me.pid)) return "status";
+  }
+  if(!meUi.code) return "code";
+  return meUi.isNew ? "new" : meUi.pid&&P(meUi.pid) ? "level" : "names";
+}
+function meLevels(){ return '<div class="me-lv">'+LVLS.map(l=>'<button type="button" class="'+(meUi.level===l?"on":"")+'" data-me="lv:'+l+'">'+lvlName(l)+'</button>').join("")+'</div>'; }
+function meNames(){
+  const q=meUi.q.trim().toLowerCase();
+  const ids=Object.keys(state.players).filter(id=>P(id).name.toLowerCase().includes(q)).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  return ids.length ? ids.map(id=>'<button type="button" class="me-name" data-me="pick:'+esc(id)+'"><span>'+esc(nm(id))+'</span>'+(P(id).in?'<i>checked in</i>':'')+'</button>').join("")
+    : '<p class="me-dim">No name matches “'+esc(meUi.q)+'”.</p>';
+}
+function renderMe(){
+  if(!meMode) return;
+  const el=$("meView"), w=meWhich(), err=meUi.err?'<p class="me-err" role="alert">'+esc(meUi.err)+'</p>':'';
+  if(w===meUi.screen && (w==="code"||w==="new"||w==="level")) return;    // nothing here follows the night: leave what is being typed
+  if(w==="names" && meUi.screen==="names"){ $("meList").innerHTML=meNames(); return; }
+  const fresh_=w!==meUi.screen, top=el.scrollTop; meUi.screen=w;
+  const go=(a,t,cls)=>'<button type="button" class="me-go '+(cls||"")+'" data-me="'+a+'"'+(meUi.busy?" disabled":"")+'>'+t+'</button>';
+  let h="";
+  if(w==="loading") h='<div class="me-card"><h2>One moment…</h2></div>';
+  else if(w==="offline") h='<div class="me-card"><h2>Check-in is not available</h2><p>This page cannot reach the open play. Check your internet, or ask the organizer to check you in.</p>'+go("reload","Try again")+'</div>';
+  else if(w==="closed") h='<div class="me-card"><h2>No open play right now</h2><p>Check-in opens when the organizer starts the open play. This page updates by itself.</p></div>';
+  else if(w==="code") h='<div class="me-card"><h2>Check in</h2><p>Scan the QR code on the TV, or type tonight\'s code.</p>'+err+'<input id="meCode" class="me-in code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Tonight\'s code" autocomplete="off">'+go("code","Continue")+'</div>';
+  else if(w==="names") h='<div class="me-card"><h2>Find your name</h2>'+err+'<input id="meQ" class="me-in" placeholder="Type your name" aria-label="Your name" autocomplete="off" value="'+esc(meUi.q)+'"><div id="meList" class="me-list">'+meNames()+'</div>'+go("new","I\'m not on the list","alt")+'</div>';
+  else if(w==="level"){
+    const p=P(meUi.pid);
+    h='<div class="me-card"><h2>Hi, '+esc(p.name)+'</h2>'+err+(p.in?'<p>You are already checked in. Tap below to follow your games on this phone.</p>'+go("link","This is me")
+      : '<p>'+(p.level?'Check your category. If you change it, the organizer confirms it first.':'Pick your category. The organizer confirms it.')+'</p>'+meLevels()+go("in",meUi.busy?"Checking in…":"Check in"))+go("backnames","That\'s not me","alt")+'</div>';
+  }
+  else if(w==="new") h='<div class="me-card"><h2>Not on the list</h2><p>Type your name and pick your category. The organizer confirms it.</p>'+err+'<input id="meNew" class="me-in" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="name" value="'+esc(meUi.name)+'">'+meLevels()+go("sendnew",meUi.busy?"Sending…":"Ask to join")+go("backnames","Back to the list","alt")+'</div>';
+  else if(w==="pending") h='<div class="me-card"><h2>Sent to the organizer</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue as soon as it is confirmed. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
+  else h=err+meStatus(go);
+  el.innerHTML='<div class="me-top"><img src="mark.svg" alt=""><b>Rolling Peak</b><button type="button" class="btn-ghost btn-sm" data-me="exit">Club home</button></div><div class="me-body">'+h+'</div>';
+  if(fresh_){ el.scrollTop=0; const f=$("meCode"); if(f) f.focus(); } else el.scrollTop=top;
+  meTick();
+}
+/* Where a player stands: on court, in which group (and which side), waiting without a group, or out. */
+function selfWhere(id){
+  const c=state.courts.find(x=>x.seats.includes(id)); if(c) return {k:"court", c, ids:c.seats.every(x=>x)?c.seats:null};
+  const p=P(id); if(p.benched) return {k:"bench"}; if(!p.in) return {k:"out"};
+  const {groups}=queueGroups(), gi=groups.findIndex(g=>g.includes(id));
+  if(gi<0) return {k:"wait"};
+  const fixed=isLockedMatch(groups[gi]), open=state.courts.filter(x=>!x.seats.every(y=>y));
+  return {k:"group", gi, ids:groups[gi], fixed, open:fixed&&open[gi]||null};
+}
+/* About how long until group gi goes on court: the running games and the ones ahead, at the pace of the last few games. */
+function selfEta(gi){
+  if(!state.courts.length) return null;
+  const ran=(state.log||[]).slice(-8).map(g=>g.ms||0).filter(ms=>ms>=3*60000), avg=ran.length>=3?ran.reduce((a,b)=>a+b,0)/ran.length:12*60000;
+  const free=state.courts.map(c=>c.seats.every(x=>x)&&c.started?Math.max(60000,avg-(Date.now()-c.started)):0);
+  for(let k=0;;k++){ free.sort((a,b)=>a-b); if(k===gi) return free[0]; free[0]+=avg; }
+}
+function selfEtaText(ms){ const m=Math.round(ms/60000); return m<=2?"any minute":"about "+(m<10?m:Math.round(m/5)*5)+" min"; }
+function meStatus(go){
+  const id=me.pid, p=P(id), w=selfWhere(id), sent=me.req, off=!p.in;
+  const vs=ids=>{ if(!ids) return ""; const k=ids.indexOf(id), a=k<2?[ids[0],ids[1]]:[ids[2],ids[3]], b=k<2?[ids[2],ids[3]]:[ids[0],ids[1]];
+    return '<div class="me-vs"><div><span>With</span><b>'+esc(nm(a.find(x=>x!==id)))+'</b></div><div><span>Against</span><b>'+b.map(x=>esc(nm(x))).join("<br>")+'</b></div></div>'; };
+  let cls="", big="", sub="", more="";
+  if(w.k==="court"){ cls="hot"; big="You're on "+cname(w.c); sub=off?"Finish this game, then you are "+(p.benched?"on a break.":"checked out."):w.c.started?'Playing for <b data-timer="'+w.c.started+'">'+fmt(Date.now()-w.c.started)+'</b>':""; more=vs(w.ids); }
+  else if(w.k==="bench"){ big="You're on a break"; sub="Your waiting time is paused. Tap I'm back when you are ready to play."; }
+  else if(w.k==="out"){ big="You're checked out"; sub="Thanks for playing! Changed your mind? You can check in again."; }
+  else if(w.k==="wait"){ big="You're in the queue"; sub="Your match is not set yet. It shows here once there is a group for you."; }
+  else if(w.open){ cls="hot"; big="Get ready: "+cname(w.open); sub="Your game starts there next."; more=vs(w.ids); }
+  else{ const e=selfEta(w.gi); if(w.gi===0) cls="next";
+    big=w.gi===0?"You're next":w.gi===1?"One game before yours":w.gi+" games before yours"; sub="Your turn: <b>"+(e===null?"not sure yet":selfEtaText(e))+"</b> (estimate)";
+    more='<p class="me-tag">'+(w.fixed?"Your match is set":"Likely match — it can still change")+'</p>'+vs(w.ids); }
+  const pos=state.queue.indexOf(id);
+  const stats='<div class="me-stats"><div><b>'+(pos>=0?(pos+1)+' of '+state.queue.length:"—")+'</b><span>In line</span></div><div><b'+(pos>=0?' data-wait="'+waitSince(id)+'"':'')+'>'+(pos>=0?fmtWait(Date.now()-waitSince(id)):"—")+'</b><span>Waited</span></div><div><b>'+p.wins+'–'+p.losses+'</b><span>Won–lost</span></div></div>';
+  const acts=sent?'<p class="me-dim">Sending to the organizer…</p><p class="me-dim" id="meSlow"></p>'
+    : p.in ? '<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out for the night","alt")+'</div>'
+    : p.benched ? go("back","I'm back")+go("out","Check out for the night","alt") : go("again","Check in again");
+  return '<div class="me-card me-now '+cls+'"><p class="me-who">'+esc(p.name)+(p.level?' · '+lvlName(p.level):'')+'</p><h2>'+esc(big)+'</h2>'+(sub?'<p>'+sub+'</p>':'')+more+'</div>'
+    +stats+acts+liveQueueBlock()+'<button type="button" class="me-link" data-me="notme">Not '+esc(p.name)+'?</button>';
+}
+/* Once a second: say so when the organizer's device is slow to answer, and buzz when this player's court comes up. */
+function meTick(){
+  if(!meMode) return;
+  const s=$("meSlow"); if(s && me && me.req) s.textContent=Date.now()-me.req.at>25000?"This is taking longer than usual. Please tell the organizer.":"";
+  const p=meHere()&&me.pid&&P(me.pid), c=p&&state.courts.find(x=>x.seats.includes(me.pid)), k=c?c.id+":"+c.started:"";
+  if(k!==meWasCourt){ meWasCourt=k; document.title=c?"🎾 "+cname(c)+" — you're up":"Rolling Peak"; if(c && navigator.vibrate) try{ navigator.vibrate([300,150,300]); }catch(e){} }
+}
+async function meAct(a){
+  const [k,v]=a.split(":");
+  if(k==="exit"){ exitMe(); showLanding(); }
+  else if(k==="reload") location.reload();
+  else if(k==="code"){
+    const c=($("meCode").value||"").trim(); if(!/^\d{4}$/.test(c)){ meUi.err="The code has 4 numbers."; meUi.screen=""; renderMe(); return; }
+    if(meUi.busy) return; meUi.busy=true; meUi.err="";
+    try{ const j=await api("ciCode",{code:c}); if(j.ok){ meUi.code=c; if(!meHere()){ me={sid:"",code:c}; meSave(); } } else meUi.err=j.error||"That did not work."; }catch(e){ meUi.err="No connection. Check your internet and try again."; }
+    meUi.busy=false; meUi.screen=""; renderMe();
+  }
+  else if(k==="pick"){ meUi.pid=v; meUi.level=P(v)&&P(v).level||""; meUi.err=""; renderMe(); }
+  else if(k==="lv"){ meUi.level=v; document.querySelectorAll("#meView .me-lv button").forEach(b=>b.classList.toggle("on",b.dataset.me==="lv:"+v)); }
+  else if(k==="new"){ meUi.isNew=true; meUi.name=meUi.q; meUi.level=""; meUi.err=""; renderMe(); }
+  else if(k==="backnames"){ meUi.isNew=false; meUi.pid=""; meUi.err=""; renderMe(); }
+  else if(k==="in"||k==="sendnew"){
+    if(k==="sendnew") meUi.name=($("meNew").value||"").trim();
+    if((k==="sendnew"&&!meUi.name)||!meUi.level){ meUi.err=k==="sendnew"&&!meUi.name?"Type your name.":"Pick a category."; meUi.screen=""; renderMe(); return; }
+    k==="in" ? meSend("in",{pid:meUi.pid,level:meUi.level}) : meSend("new",{name:meUi.name,level:meUi.level});
+  }
+  else if(k==="link") meSend("in",{pid:meUi.pid,level:P(meUi.pid).level});
+  else if(k==="again") meSend("in",{pid:me.pid,level:P(me.pid).level});
+  else if(k==="back") meSend("back");
+  else if(k==="bench"||k==="out"){
+    const p=P(me.pid), w=selfWhere(me.pid), warn=[];
+    if(w.k==="court") warn.push("You finish this game first.");
+    if(w.fixed) warn.push("Your next match is already set. Someone else will take your place.");
+    if(p.partner&&P(p.partner)) warn.push("This also ends your fixed pair with "+nm(p.partner)+".");
+    if((k==="out"||warn.length) && !confirm((k==="out"?"Check out for the night?":"Take a break?")+(warn.length?"\n\n"+warn.join("\n"):""))) return;
+    meSend(k);
+  }
+  else if(k==="notme"||k==="cancel"){
+    if(k==="notme" && !confirm("Stop following "+nm(me.pid)+" on this phone?\n\nThis does not check them out. If you checked in the wrong player, check out first.")) return;
+    const old=me; me={sid:"",code:old.code}; meSave(); meUi.code=old.code; meUi.pid=""; meUi.q=""; meUi.isNew=false; meUi.err="";
+    try{ await api("ciLeave",{token:old.token,player:old.pid}); }catch(e){}
+    renderMe();
+  }
+}
+$("meView").addEventListener("click",e=>{ const b=e.target.closest("[data-me]"); if(b){ e.stopPropagation(); meAct(b.dataset.me); } });
+$("meView").addEventListener("input",e=>{ if(e.target.id==="meQ"){ meUi.q=e.target.value; $("meList").innerHTML=meNames(); } else if(e.target.id==="meNew") meUi.name=e.target.value; });
+$("meView").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.id==="meCode") meAct("code"); });
+$("landingCheckin").addEventListener("click",()=>enterMe());
+function selfHash(){ const m=/^#checkin(?:=(\d{4}))?$/.exec(location.hash); if(m) enterMe(m[1]); }
+window.addEventListener("hashchange",selfHash);
+setInterval(meTick,1000);
+serverReady.finally(()=>{ self_.ready=true; renderMe(); selfRenderAdmin(); });
+
+/* ---- the QR code ----
+   Drawn here so nothing is fetched from another website: byte mode, medium error correction, versions 1 to 10
+   (up to 213 characters, plenty for the site's address). */
+const QR_EC=[0,10,16,26,18,24,16,18,22,22,26], QR_BLK=[0,1,1,1,2,2,4,4,4,5,5], qrSeen={};
+function qrMatrix(text){
+  const data=[...new TextEncoder().encode(text)];
+  const raw=v=>{ let r=(16*v+128)*v+64; if(v>=2){ const n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if(v>=7) r-=36; } return r; };
+  let v=1, cap=0; for(;v<=10;v++){ cap=(raw(v)>>3)-QR_EC[v]*QR_BLK[v]; if(4+(v<10?8:16)+data.length*8<=cap*8) break; }
+  if(v>10) throw new Error("QR text too long");
+  const bits=[], put=(x,n)=>{ for(let i=n-1;i>=0;i--) bits.push(x>>i&1); };
+  put(4,4); put(data.length,v<10?8:16); data.forEach(b=>put(b,8)); put(0,Math.min(4,cap*8-bits.length)); while(bits.length%8) bits.push(0);
+  const cw=[]; for(let i=0;i<bits.length;i+=8) cw.push(parseInt(bits.slice(i,i+8).join(""),2));
+  for(let k=0;cw.length<cap;k++) cw.push(k%2?17:236);
+  // Reed-Solomon, block by block, then interleaved
+  const mul=(a,b)=>{ let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11d); z^=(b>>>i&1)*a; } return z&255; };
+  const ec=QR_EC[v], nb=QR_BLK[v], total=raw(v)>>3, short=nb-total%nb, len=Math.floor(total/nb)-ec;
+  const gen=new Array(ec).fill(0); gen[ec-1]=1; for(let i=0,root=1;i<ec;i++){ for(let j=0;j<ec;j++){ gen[j]=mul(gen[j],root); if(j+1<ec) gen[j]^=gen[j+1]; } root=mul(root,2); }
+  const blocks=[]; for(let i=0,k=0;i<nb;i++){ const d=cw.slice(k,k+=len+(i>=short?1:0)), r=new Array(ec).fill(0); d.forEach(b=>{ const f=b^r.shift(); r.push(0); gen.forEach((g,j)=>{ r[j]^=mul(g,f); }); }); blocks.push({d,r}); }
+  const all=[]; for(let i=0;i<=len;i++) blocks.forEach(b=>{ if(i<b.d.length) all.push(b.d[i]); }); for(let i=0;i<ec;i++) blocks.forEach(b=>all.push(b.r[i]));
+  // the fixed patterns
+  const n=v*4+17, m=Array.from({length:n},()=>new Array(n).fill(0)), fix=Array.from({length:n},()=>new Array(n).fill(false));
+  const set=(x,y,d)=>{ if(x>=0&&y>=0&&x<n&&y<n){ m[y][x]=d?1:0; fix[y][x]=true; } };
+  for(let i=0;i<n;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+  [[3,3],[n-4,3],[3,n-4]].forEach(([cx,cy])=>{ for(let y=-4;y<=4;y++) for(let x=-4;x<=4;x++){ const d=Math.max(Math.abs(x),Math.abs(y)); set(cx+x,cy+y,d!==2&&d!==4); } });
+  if(v>1){ const c=Math.floor(v/7)+2, step=Math.ceil((v*4+4)/(c*2-2))*2, at=[6]; for(let p=n-7;at.length<c;p-=step) at.splice(1,0,p);
+    at.forEach((a,i)=>at.forEach((b,j)=>{ if((i===0&&j===0)||(i===0&&j===c-1)||(i===c-1&&j===0)) return; for(let y=-2;y<=2;y++) for(let x=-2;x<=2;x++) set(a+x,b+y,Math.max(Math.abs(x),Math.abs(y))!==1); })); }
+  const format=mask=>{ let r=mask; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); const f=(mask<<10|r)^0x5412, b=i=>f>>>i&1;   // level M is 00
+    for(let i=0;i<=5;i++) set(8,i,b(i)); set(8,7,b(6)); set(8,8,b(7)); set(7,8,b(8)); for(let i=9;i<15;i++) set(14-i,8,b(i));
+    for(let i=0;i<8;i++) set(n-1-i,8,b(i)); for(let i=8;i<15;i++) set(8,n-15+i,b(i)); set(8,n-8,1); };
+  format(0);
+  if(v>=7){ let r=v; for(let i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1f25); const f=v<<12|r; for(let i=0;i<18;i++){ const a=n-11+i%3, b=Math.floor(i/3); set(a,b,f>>>i&1); set(b,a,f>>>i&1); } }
+  let k=0; for(let right=n-1;right>=1;right-=2){ if(right===6) right=5; for(let s=0;s<n;s++) for(let j=0;j<2;j++){ const x=right-j, y=((right+1)&2)===0?n-1-s:s; if(!fix[y][x]&&k<all.length*8){ m[y][x]=all[k>>3]>>>(7-(k&7))&1; k++; } } }
+  // the mask that scans best
+  const masks=[(x,y)=>(x+y)%2,(x,y)=>y%2,x=>x%3,(x,y)=>(x+y)%3,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2,(x,y)=>x*y%2+x*y%3,(x,y)=>(x*y%2+x*y%3)%2,(x,y)=>((x+y)%2+x*y%3)%2];
+  const flip=i=>{ for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(!fix[y][x]&&masks[i](x,y)===0) m[y][x]^=1; };
+  const cost=()=>{ let c=0, dark=0; const line=g=>{ let run=1; const s=[]; for(let i=0;i<n;i++){ s.push(g(i)); if(i&&s[i]===s[i-1]){ run++; if(run===5) c+=3; else if(run>5) c++; } else run=1; } const t=s.join(""); for(let i=0;i<=n-11;i++){ const u=t.substr(i,11); if(u==="10111010000"||u==="00001011101") c+=40; } };
+    for(let i=0;i<n;i++){ line(j=>m[i][j]); line(j=>m[j][i]); }
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++){ dark+=m[y][x]; if(x&&y&&m[y][x]===m[y][x-1]&&m[y][x]===m[y-1][x]&&m[y][x]===m[y-1][x-1]) c+=3; }
+    return c+Math.floor(Math.abs(dark*20/(n*n)-10))*10; };
+  let best=0, low=Infinity; for(let i=0;i<8;i++){ flip(i); format(i); const c=cost(); if(c<low){ low=c; best=i; } flip(i); }
+  flip(best); format(best); return m;
+}
+function qrSvg(text){
+  if(qrSeen[text]) return qrSeen[text];
+  const m=qrMatrix(text), n=m.length+8; let d="";
+  m.forEach((r,y)=>r.forEach((on,x)=>{ if(on) d+="M"+(x+4)+" "+(y+4)+"h1v1h-1z"; }));
+  return qrSeen[text]='<svg viewBox="0 0 '+n+' '+n+'" role="img" aria-label="QR code to check in" shape-rendering="crispEdges" style="display:block;width:100%;height:auto"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+}
+
 /* ---------- drag & drop to swap ---------- */
 let dragSrc=null;
 /* A player is dropped on a player; a whole game, picked up by its court's top bar, is dropped anywhere on another court. */
@@ -4820,6 +5301,7 @@ syncAdminUI();
 render();
 if(isAdmin() && state.session && state.session.active){ /* stay on queue */ }
 else showLanding();
+selfHash();                                       // a player who scanned the check-in code
 if(location.hash==="#tv") enterTv(false);          // a TV can open the site straight into TV mode
 </script>
 </body>

@@ -23,6 +23,13 @@
  *                                               409 { conflict:true, version, state } so the device can catch up and redo
  * POST ?action=auditAdd     key, id, entries -> append audit entries (JSON array) to that open play's log, data/audit/<id>.jsonl
  * POST ?action=auditGet     key, id          -> { ok, entries:[...] } that open play's log from every admin device, oldest first
+ * POST ?action=ciCode       code             -> { ok } is this tonight's check-in code?
+ * POST ?action=ciSend       token, type, ... -> { ok, id } a player's phone asks for something: in (check in), new (not on the
+ *                                               roster), bench, back, out. It waits in data/.checkin until an admin device does it
+ * POST ?action=ciLeave      token, player    -> { ok } this phone no longer follows that player
+ * POST ?action=ciInbox      key, dev         -> { ok, sid, code, big, items, phones, lead } what the phones asked for, for an admin device
+ * POST ?action=ciSet        key, op, value   -> op code (make a new code), big (auto|on|off: the large QR on the TV), reset (free a
+ *                                               player from the phone that checked them in); replies like ciInbox
  *
  * The live open play is one shared record (data/live.json) so any number of admin devices can run the same
  * session: every change is pushed here and every device polls for a newer version. The version number is the
@@ -42,6 +49,11 @@ const UP_SEED    = DATA_DIR . '/upcoming.seed.json';  // committed starting poin
 const LIVE_FILE  = DATA_DIR . '/live.json';           // the one live open play every admin device works on
 const LIVE_VER_FILE = DATA_DIR . '/live.ver';         // just the live version number, for cheap polling
 const AUDIT_DIR  = DATA_DIR . '/audit';               // one JSON-lines file per open play: every admin device's actions
+const CHECKIN_FILE = DATA_DIR . '/.checkin';          // tonight's check-in code and the requests from players' phones
+const CI_LEVELS = ['beginner', 'novice', 'lowint', 'highint', 'advanced'];
+const CI_MAX_ITEMS = 200;
+const CI_BAD_MAX = 30;                                // wrong codes from one address before it has to wait…
+const CI_BAD_SECS = 300;                              // …this long
 const MAX_AUDIT_POST = 512 * 1024;
 const MAX_AUDIT_FILE = 16 * 1024 * 1024;
 const MAX_LIVE_JSON = 2 * 1024 * 1024;
@@ -266,6 +278,70 @@ function parseRsvpNames(string $html): array {
   return ['names' => $names, 'guests' => $guests, 'total' => $total];
 }
 
+/* ---- self check-in ----
+ * Phones never write the live open play. They leave a request here; an admin device picks it up, runs it through the
+ * app's own check-in, and records the outcome in state.ciDone. saveLive then clears the requests that are done, in the
+ * same locked step, so a request is neither lost nor run twice. Everything belongs to one open play: a new one starts
+ * empty with a new code. The file holds the code, so it is a dot file, which data/.htaccess never serves.
+ * All of these are called inside withLock(). */
+function ciLiveSession(): ?object {
+  $st = readLive()['state'] ?? null;
+  $s = is_object($st) ? ($st->session ?? null) : null;
+  return is_object($s) && !empty($s->active) && isset($s->id) ? $st : null;
+}
+function ciNewCode(string $not = ''): string { do { $c = (string)random_int(1000, 9999); } while ($c === $not); return $c; }
+function ciLoad(string $sid): array {
+  $b = is_file(CHECKIN_FILE) ? json_decode((string)file_get_contents(CHECKIN_FILE), true) : null;
+  if (is_array($b) && ($b['sid'] ?? '') === $sid) return $b;
+  $b = ['sid' => $sid, 'code' => ciNewCode(), 'big' => 'auto', 'items' => [], 'phones' => [], 'bad' => [], 'lead' => null];
+  ciSave($b);
+  return $b;
+}
+function ciSave(array $b): void {
+  $tmp = CHECKIN_FILE . '.tmp';
+  if (file_put_contents($tmp, json_encode($b, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) === false) fail('Cannot write the check-in file', 500);
+  @chmod($tmp, 0600);
+  if (!rename($tmp, CHECKIN_FILE)) fail('Cannot replace the check-in file', 500);
+}
+function ciNo(string $reason, string $msg): array { return ['ok' => false, 'reason' => $reason, 'error' => $msg]; }
+/* null when the code is right, otherwise the refusal. Counts wrong tries per address, so the code cannot be guessed. */
+function ciCheckCode(array &$b, string $code): ?array {
+  $ip = substr(hash('sha256', $b['sid'] . '|' . ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 16); $now = time();
+  foreach ($b['bad'] as $k => $v) if ($now - $v[1] > CI_BAD_SECS) unset($b['bad'][$k]);
+  $n = $b['bad'][$ip][0] ?? 0;
+  if ($n >= CI_BAD_MAX) return ciNo('wait', 'Too many wrong codes. Wait a few minutes, or ask the organizer to check you in.');
+  if ($code !== '' && hash_equals((string)$b['code'], $code)) return null;
+  $b['bad'][$ip] = [$n + 1, $b['bad'][$ip][1] ?? $now];
+  ciSave($b);
+  return ciNo('code', 'That code is not right. Check the code on the TV.');
+}
+function ciToken(): string {
+  $t = (string)($_POST['token'] ?? '');
+  if (!preg_match('/^[a-f0-9]{32}$/', $t)) fail('Bad token');
+  return hash('sha256', $t);
+}
+function ciAdminView(array $b, bool $lead): array {
+  $items = array_map(function ($i) { unset($i['tok']); return $i; }, array_values($b['items']));
+  return ['ok' => true, 'sid' => $b['sid'], 'code' => $b['code'], 'big' => $b['big'], 'items' => $items,
+          'phones' => array_map('strval', array_keys($b['phones'])), 'lead' => $lead];
+}
+/* Clear the requests this version of the open play has dealt with. A player added from "I'm not listed" gets the phone that asked. */
+function ciPrune(object $st): void {
+  $done = $st->ciDone ?? null; $sid = (string)($st->session->id ?? '');
+  if (!is_object($done) || !is_file(CHECKIN_FILE)) return;
+  $b = json_decode((string)file_get_contents(CHECKIN_FILE), true);
+  if (!is_array($b) || ($b['sid'] ?? '') !== $sid || !$b['items']) return;
+  $keep = [];
+  foreach ($b['items'] as $i) {
+    $d = $done->{$i['id']} ?? null;
+    if (!is_object($d)) { $keep[] = $i; continue; }
+    if ($i['type'] === 'new' && !empty($d->pid)) $b['phones'][(string)$d->pid] = $i['tok'];
+  }
+  if (count($keep) === count($b['items'])) return;
+  $b['items'] = $keep;
+  ciSave($b);
+}
+
 if (!is_dir(PHOTO_DIR) && !mkdir(PHOTO_DIR, 0755, true)) fail('data/photos folder missing and cannot be created', 500);
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -446,9 +522,85 @@ switch ($action) {
       if ($base !== $cur['version']) return ['ok' => false, 'conflict' => true] + $cur;
       $live = ['version' => $cur['version'] + 1, 'updatedAt' => (int)round(microtime(true) * 1000), 'state' => $st];
       writeLive($live);
+      ciPrune($st);
       return ['ok' => true, 'version' => $live['version'], 'updatedAt' => $live['updatedAt']];
     });
     out($res, $res['ok'] ? 200 : 409);
+
+  case 'ciCode':
+    requirePost();
+    $code = (string)($_POST['code'] ?? '');
+    $res = withLock(function () use ($code) {
+      $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.');
+      $b = ciLoad((string)$st->session->id);
+      return ciCheckCode($b, $code) ?? ['ok' => true, 'sid' => $b['sid']];
+    });
+    if (!$res['ok']) usleep(300000);
+    out($res);
+
+  case 'ciSend':
+    requirePost();
+    $tok = ciToken();
+    $type = (string)($_POST['type'] ?? ''); if (!in_array($type, ['in', 'new', 'bench', 'back', 'out'], true)) fail('Bad request type');
+    $code = (string)($_POST['code'] ?? ''); $pid = cleanId((string)($_POST['player'] ?? '')); $level = (string)($_POST['level'] ?? '');
+    if (($type === 'in' || $type === 'new') && !in_array($level, CI_LEVELS, true)) fail('Pick a category');
+    $name = '';
+    if ($type === 'new') {
+      $name = trim((string)preg_replace('/[\s\p{C}<>]+/u', ' ', (string)($_POST['name'] ?? '')));
+      if ($name === '' || mb_strlen($name) > 40) fail('Type your name (up to 40 characters)');
+    }
+    $res = withLock(function () use ($tok, $type, $code, $pid, $level, $name) {
+      $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.');
+      $b = ciLoad((string)$st->session->id);
+      $mine = $pid !== '' && ($b['phones'][$pid] ?? '') === $tok;
+      if (!$mine) { $no = ciCheckCode($b, $code); if ($no) return $no; }
+      if ($type === 'new') {
+        foreach ((array)($st->players ?? []) as $p) if (mb_strtolower(trim((string)($p->name ?? ''))) === mb_strtolower($name)) return ciNo('exists', 'That name is already on the list. Find it and tap it.');
+      } else {
+        if ($pid === '' || !isset($st->players->{$pid})) return ciNo('gone', 'That player is not on the list any more.');
+        if (isset($b['phones'][$pid]) && !$mine) return ciNo('taken', 'Another phone already checked in with this name. Ask the organizer to reset it.');
+        if (!$mine && $type !== 'in') return ciNo('gone', 'This phone is no longer linked to that player.');
+        $b['phones'][$pid] = $tok;
+      }
+      $b['items'] = array_values(array_filter($b['items'], fn($i) => !($i['tok'] === $tok && $i['type'] === $type)));   // asked twice: the last one counts
+      if (count($b['items']) >= CI_MAX_ITEMS) return ciNo('full', 'Too many requests are waiting. Ask the organizer to check you in.');
+      $id = 'r' . bin2hex(random_bytes(6));
+      $b['items'][] = ['id' => $id, 'type' => $type, 'pid' => $type === 'new' ? '' : $pid, 'name' => $name, 'level' => $level, 'at' => (int)round(microtime(true) * 1000), 'tok' => $tok];
+      ciSave($b);
+      return ['ok' => true, 'id' => $id, 'sid' => $b['sid']];
+    });
+    out($res);
+
+  case 'ciLeave':
+    requirePost();
+    $tok = ciToken(); $pid = cleanId((string)($_POST['player'] ?? ''));
+    withLock(function () use ($tok, $pid) {
+      $st = ciLiveSession(); if (!$st) return;
+      $b = ciLoad((string)$st->session->id);
+      if ($pid !== '' && ($b['phones'][$pid] ?? '') === $tok) unset($b['phones'][$pid]);
+      $b['items'] = array_values(array_filter($b['items'], fn($i) => $i['tok'] !== $tok));
+      ciSave($b);
+    });
+    out(['ok' => true]);
+
+  case 'ciInbox':
+  case 'ciSet':
+    requirePost(); requireAdmin();
+    $dev = substr(cleanId((string)($_POST['dev'] ?? '')), 0, 40); $op = $action === 'ciSet' ? (string)($_POST['op'] ?? '') : '';
+    $value = (string)($_POST['value'] ?? '');
+    out(withLock(function () use ($dev, $op, $value) {
+      $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.');
+      $b = ciLoad((string)$st->session->id); $was = json_encode($b);
+      if ($op === 'code') $b['code'] = ciNewCode((string)$b['code']);
+      if ($op === 'big' && in_array($value, ['auto', 'on', 'off'], true)) $b['big'] = $value;
+      if ($op === 'reset') unset($b['phones'][cleanId($value)]);
+      // One admin device at a time runs the requests that need no decision, so two never do the same one.
+      $now = time(); $l = $b['lead'];
+      $lead = $dev !== '' && (!$l || $l['dev'] === $dev || $now - $l['at'] > 8);
+      if ($lead && (!$l || $l['dev'] !== $dev || $now - $l['at'] >= 3)) $b['lead'] = ['dev' => $dev, 'at' => $now];
+      if (json_encode($b) !== $was) ciSave($b);
+      return ciAdminView($b, $lead);
+    }));
 
   default:
     fail('Unknown action', 404);
