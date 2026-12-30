@@ -487,3 +487,29 @@ window.__qcGone=function(){
     ...run("swapped off",()=>{ [["W1",0],["W2",1]].forEach(([id,seat])=>{ doSwap({type:"queue",id},{type:"court",courtId:"c1",seat}); commit(); }); })]; }
   finally{ window.confirm=conf; }
 };
+/* Dec 26: fourteen players were removed from the roster after playing, and vanished from that night's standings. */
+window.__qcRemoved=function(){
+  return qcScene((add,T)=>{
+    state.courts=[1,2].map(i=>({id:"c"+i,seats:[null,null,null,null],started:null}));
+    for(let i=1;i<=4;i++) add("C"+i,"L"); for(let i=1;i<=6;i++) add("W"+i,"L");
+    state.courts[0].seats=["C1","C2","C3","C4"]; state.courts[0].started=T.now-5*60000;
+    state.queue=[1,2,3,4,5,6].map(i=>"W"+i); state.session={active:true,startedAt:T.now-10*60000,name:"removed",id:T.now};
+  },(ok,T)=>{
+    const row=n=>{ const p=standings().find(x=>x.name===n); return p?p.wins+"-"+p.losses:"none"; };
+    finishGame(state.courts[0],"A",null);
+    removePlayer("C1"); removePlayer("W6");
+    ok(!P("C1") && !state.queue.includes("C1"), "removed: off the roster and out of the queue");
+    ok(row("C1")==="1-0", "their games stay in the standings");
+    ok(row("W6")==="none" && !removedOnes().some(p=>p.name==="W6"), "someone removed before playing leaves nothing behind");
+    ciSid="live"; ok(ciEntries().some(e=>e.name==="C1" && e.games===1 && e.status.includes("Left")), "the check-in board still lists them, as Left");
+    renderBoard(); const tr=[...document.querySelectorAll("#board tbody tr")].find(x=>x.textContent.includes("C1"));
+    ok(tr && tr.textContent.includes("Removed") && !tr.querySelector(".edit"), "the leaderboard shows them as Removed, not editable");
+    addPlayers("c1");
+    ok(P("C1") && P("C1").games===1 && !P("C1").in && !removedOnes().length && standings().filter(p=>p.name==="C1").length===1, "added again: the same record, listed once, not checked in");
+    checkIn("C1"); ok(state.queue.filter(x=>x==="C1").length===1, "and they can check in");
+    checkOut("C1"); pushUndo(); removePlayer("C1"); undo();
+    ok(P("C1") && !removedOnes().length && row("C1")==="1-0", "Undo to before the removal puts them back on the roster, once");
+    removePlayer("C1"); const n=(state.log||[]).length;
+    ok(n===1 && standings().reduce((a,p)=>a+p.games,0)===4*n, "the standings add up to the game log");
+  });
+};

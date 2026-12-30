@@ -1372,7 +1372,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-29b";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-31a";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1846,6 +1846,15 @@ let rosterSearch=""; // roster search filter
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
 function P(id){return state.players[id];}
+/* Players taken off the roster after playing tonight. They are out of the roster and the queue, but their games count, so
+   the standings and the check-in board of this open play still list them. Emptied when the next open play starts. */
+function removedOnes(){ return Object.values(state.removed||{}); }
+function nightRec(id){ return P(id)||(state.removed||{})[id]; }
+/* Someone removed earlier tonight is added again: they carry on with the record they had. Returns them, or null. */
+function takeBack(name){
+  const k=String(name||"").trim().toLowerCase(), p=removedOnes().find(x=>x.name.trim().toLowerCase()===k); if(!p) return null;
+  delete state.removed[p.id]; delete p.removed; return state.players[p.id]=p;
+}
 function nm(id){return P(id)?P(id).name:"—";}
 function rec(id){const p=P(id);return p?`${p.wins}-${p.losses}`:"";}
 function winpct(p){return p.games?Math.round(p.wins/p.games*100):0;}
@@ -1874,7 +1883,7 @@ function waitSince(id){ const p=P(id); if(!p) return Date.now(); if(!p.waitSince
 function waitSpan(id){ const t=waitSince(id), ms=Date.now()-t; return `<span class="qwait ${ms>=LONG_WAIT_MIN*60000?'long':''}" data-wait="${t}" title="Time waiting in the queue">${fmtWait(ms)}</span>`; }
 function cap(l){return l?l[0].toUpperCase()+l.slice(1):"";}
 function showCats(){ return !state.hideTiers; }        // one switch for every category label in open play
-function chip(id){const p=P(id);if(!showCats())return"";const p2=P(id);if(!p2||!p2.level)return"";return `<span class="chip ${lvlCls(p2.level)}">${lvlAbbr(p2.level)}</span>`;}
+function chip(id){if(!showCats())return"";const p2=nightRec(id);if(!p2||!p2.level)return"";return `<span class="chip ${lvlCls(p2.level)}">${lvlAbbr(p2.level)}</span>`;}
 
 /* Queue order = fewest games first, then the exact order players were added/returned.
    No randomization — the queue array IS the order (stable sort), and only Shuffle randomizes. */
@@ -2508,6 +2517,7 @@ function addPlayers(text){
     const k=n.toLowerCase();
     if(have.has(k)){ skipped++; return; }                      // don't duplicate someone already on the roster
     have.add(k); added++;
+    if(takeBack(n)) return;                                    // removed earlier tonight: same record, not a fresh 0
     const id="p"+(state.seq++);
     const lvl=lastKnownLevel(n);                               // a returning player keeps the tier they had
     if(lvl) recalled++;
@@ -2596,7 +2606,13 @@ async function editStat(id,field){ const p=P(id); if(!p)return; const v=await as
 function removePlayer(id){ audit("removePlayer", nmsafe(id));
   const p=P(id); if(!p)return;
   if(onCourt(id)){ toast("Finish the game before removing "+p.name); return; }
-  freeGroupOf(id); pairOff(id); dequeueId(id); delete state.players[id]; commit();
+  freeGroupOf(id); pairOff(id); dequeueId(id); delete state.players[id];
+  const kept=!!(state.session&&state.session.active&&p.games>0);
+  if(kept){
+    p.benchMs=benchTime(p); p.in=false; p.benched=false; p.benchedAt=null; p.removed=true;
+    (state.removed=state.removed||{})[id]=p;
+  }
+  commit(); if(kept) toast(p.name+" removed — their "+p.games+" game"+(p.games===1?" stays":"s stay")+" in tonight's standings");
 }
 
 /* ---------- courts ---------- */
@@ -2770,7 +2786,7 @@ function diffCell(p){ const d=p&&p.scored?(p.diff||0):0; return '<td class="pd '
 function cmpStand(a,b){ return b.wins-a.wins || (b.games?b.wins/b.games:0)-(a.games?a.wins/a.games:0) || (b.diff||0)-(a.diff||0) || b.games-a.games || a.name.localeCompare(b.name); }
 function standings(){
   const pts=pointsBy(state.log,false);
-  return Object.values(state.players).filter(p=>p.games>0)
+  return Object.values(state.players).concat(removedOnes()).filter(p=>p.games>0)
     .map(p=>addPoints({name:p.name,level:p.level,games:p.games,wins:p.wins,losses:p.losses}, pts[p.id]))
     .sort(cmpStand);
 }
@@ -2829,7 +2845,7 @@ async function startOP(opts){
   name=name.trim()||def;
   const now=Date.now();
   Object.values(state.players).forEach(p=>{ p.games=0;p.wins=0;p.losses=0;p.grp=null;p.pg=0;p.partner=null;p.waitSince=now;p.checkedInAt=p.in?now:null;p.benched=false;p.benchedAt=null;p.benchMs=0; });
-  state.games=0; state.log=[]; state.ciDone={}; state.ciNotes=[]; self_.ops=[];
+  state.games=0; state.removed={}; state.log=[]; state.ciDone={}; state.ciNotes=[]; self_.ops=[];
   state.courts.forEach(c=>{ c.seats=[null,null,null,null]; c.started=null; c.again=false; c.dupr=false; });
   state.queue=Object.keys(state.players).filter(inPlay);              // fresh line-up of the checked-in, in the order players were added
   state.qlocked=[]; state.manualSig=null; state.locked=false; state.frontPinned=[];   // last night's locks, pins and drags don't carry over
@@ -2933,7 +2949,7 @@ async function endOP(){
   if(!(await requireAdmin())) return;
   if(!state.session.active){ toast("No open play in progress"); return; }
   const sid=state.session.id||Date.now();
-  const checkins=Object.values(state.players).filter(p=>p.checkedInAt&&(p.in||p.benched||p.games>0)).map(p=>({id:p.id,name:p.name,at:p.checkedInAt,benched:!!p.benched,benchMs:benchTime(p)}));   // for the check-in board in history
+  const checkins=Object.values(state.players).concat(removedOnes()).filter(p=>p.checkedInAt&&(p.in||p.benched||p.games>0)).map(p=>({id:p.id,name:p.name,at:p.checkedInAt,benched:!!p.benched,benchMs:benchTime(p)}));   // for the check-in board in history
   state.history.unshift({ id:sid, name:state.session.name||"", startedAt:state.session.startedAt, endedAt:Date.now(), games:state.games, players:standings(), log:(state.log||[]).slice(), checkins, photos:[] });
   state.session={active:false,startedAt:null};
   Object.values(state.players).forEach(p=>{ p.in=false; p.benched=false; });   // the night is over: everyone is checked out
@@ -2943,12 +2959,12 @@ async function endOP(){
 }
 async function toggleOP(){ if(!(await requireAdmin())) return; state.session.active ? endOP() : openStartChooser(); }
 let undoStack=[];
-function pushUndo(withHistory){ try{ const snap={t:Date.now(),players:state.players,queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
+function pushUndo(withHistory){ try{ const snap={t:Date.now(),players:state.players,removed:state.removed||{},queue:state.queue,courts:state.courts,games:state.games,log:state.log||[],manualSig:state.manualSig||null,challenge:state.challenge,locked:state.locked,qlocked:state.qlocked||[],frontPinned:state.frontPinned||[]}; if(withHistory) snap.history=state.history||[]; undoStack.push(JSON.stringify(snap)); if(undoStack.length>50)undoStack.shift(); }catch(e){} }
 function undo(){
   if(!undoStack.length){ toast("Nothing to undo"); return; }
   audit("undo","reverted last action");
   const s=JSON.parse(undoStack.pop());
-  state.players=s.players; state.queue=s.queue; state.courts=s.courts; state.games=s.games; state.log=s.log; state.manualSig=s.manualSig; state.challenge=s.challenge; state.locked=s.locked;
+  state.players=s.players; state.removed=s.removed||{}; state.queue=s.queue; state.courts=s.courts; state.games=s.games; state.log=s.log; state.manualSig=s.manualSig; state.challenge=s.challenge; state.locked=s.locked;
   state.qlocked=s.qlocked; state.frontPinned=s.frontPinned;   // the 🔒 locks and held groups belong to that line
   selfAfterUndo(s.t);
   if(s.history) state.history=s.history;                    // a history edit snapshots the saved sessions too
@@ -3566,7 +3582,7 @@ let ciSid="live";
 function ciEntries(){
   if(ciSid==="live"){
     const st=p=>onCourt(p.id)?'<span class="pst court">On court</span>':(state.queue.includes(p.id)?'<span class="pst q">In queue</span>':(p.in||p.benched?'<span class="pst">Bench</span>':'<span class="pst">Left</span>'));
-    return Object.values(state.players).filter(p=>p.in||p.benched||p.games>0).map(p=>({name:p.name, at:p.checkedInAt||0, games:p.games, status:st(p), benched:!!p.benched, benchMs:benchTime(p)}));
+    return Object.values(state.players).concat(removedOnes()).filter(p=>p.in||p.benched||p.games>0).map(p=>({name:p.name, at:p.checkedInAt||0, games:p.games, status:st(p), benched:!!p.benched, benchMs:benchTime(p)}));
   }
   const sess=(state.history||[]).find(h=>String(h.id)===String(ciSid)); if(!sess) return null;
   if(!Array.isArray(sess.checkins)) return null;
@@ -3601,7 +3617,7 @@ function renderCiBoard(){
 }
 function openCiBoard(sid){ if(!isAdmin()){ toast("Admin only"); return; } ciSid=(sid==null||sid==="live")?"live":String(sid); renderCiBoard(); $("ciModal").classList.remove("hidden"); }
 function closeCiBoard(){ $("ciModal").classList.add("hidden"); }
-function openPlayerHistory(id){ const p=P(id); if(!p)return; $("playerTitle").textContent="📊 "+p.name+" — this open play"; $("playerBody").innerHTML=renderPlayerGames(id,p.name); $("playerModal").classList.remove("hidden"); }
+function openPlayerHistory(id){ const p=nightRec(id); if(!p)return; $("playerTitle").textContent="📊 "+p.name+" — this open play"; $("playerBody").innerHTML=renderPlayerGames(id,p.name); $("playerModal").classList.remove("hidden"); }
 /* This open play's games. Opens with an empty search; stays up to date while games finish, and under the fix-a-game dialog. */
 function openLog(){ $("logSearch").value=""; renderLiveLog(); $("logModal").classList.remove("hidden"); $("liveLog").scrollTop=0; $("logSearch").focus(); }
 function closeLog(){ $("logModal").classList.add("hidden"); $("logBtn").focus(); }
@@ -4202,10 +4218,10 @@ function saveGameEdit(){
   pushUndo(ctx.saved);
   if(!ctx.saved){
     // take the old result back off everyone's record, then apply the corrected one
-    g.w.forEach(x=>{ const p=P(x.id); if(p){ p.games=Math.max(0,p.games-1); p.wins=Math.max(0,p.wins-1); } });
-    g.l.forEach(x=>{ const p=P(x.id); if(p){ p.games=Math.max(0,p.games-1); p.losses=Math.max(0,p.losses-1); } });
-    newW.forEach(x=>{ const p=P(x.id); if(p){ p.games++; p.wins++; } });
-    newL.forEach(x=>{ const p=P(x.id); if(p){ p.games++; p.losses++; } });
+    g.w.forEach(x=>{ const p=nightRec(x.id); if(p){ p.games=Math.max(0,p.games-1); p.wins=Math.max(0,p.wins-1); } });
+    g.l.forEach(x=>{ const p=nightRec(x.id); if(p){ p.games=Math.max(0,p.games-1); p.losses=Math.max(0,p.losses-1); } });
+    newW.forEach(x=>{ const p=nightRec(x.id); if(p){ p.games++; p.wins++; } });
+    newL.forEach(x=>{ const p=nightRec(x.id); if(p){ p.games++; p.losses++; } });
   }
   g.w=newW.map(x=>({id:x.id,name:geLabel(x)}));
   g.l=newL.map(x=>({id:x.id,name:geLabel(x)}));
@@ -4274,17 +4290,18 @@ function renderLiveLog(){
   const ls=$("logSearch"); if(ls) filterLogRows(ls);          // keep the player filter applied across re-renders
 }
 function renderBoard(){
-  const total=Object.keys(state.players).length, played=Object.values(state.players).filter(p=>p.games>0).length;
+  const total=Object.keys(state.players).length, played=Object.values(state.players).concat(removedOnes()).filter(p=>p.games>0).length;
   $("boardTotal").textContent=state.games+" game"+(state.games===1?"":"s")+" · "+total+" players ("+played+" have played)";
-  let ids=Object.keys(state.players);                          // whole roster, un-played players fall to the bottom
-  const pts=pointsBy(state.log,false), PP={}; ids.forEach(id=>{ PP[id]=addPoints(P(id), pts[id]); });
+  let ids=Object.keys(state.players).concat(removedOnes().map(p=>p.id));   // whole roster, un-played players fall to the bottom, plus anyone removed after playing
+  const pts=pointsBy(state.log,false), PP={}; ids.forEach(id=>{ PP[id]=addPoints(nightRec(id), pts[id]); });
   ids.sort((a,b)=>cmpStand(PP[a],PP[b]));
   const el=$("board");
   if(!ids.length){ el.innerHTML='<div class="qempty">No players yet — add some to the roster.</div>'; return; }
-  const pst=id=>onCourt(id)?'<span class="pst court">On court</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in||P(id).benched?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
+  const pst=id=>!P(id)?'<span class="pst" title="Taken off the roster. Their games still count tonight; add them again and they carry on with this record.">Removed</span>':onCourt(id)?'<span class="pst court">On court</span>':(state.queue.includes(id)?'<span class="pst q">In queue</span>':(P(id).in||P(id).benched?'<span class="pst">Bench</span>':'<span class="pst">Not in</span>'));
+  const ed=(what,id,tip,cls)=>P(id) ? ` class="${cls?cls+" ":""}edit" data-${what}="${id}" title="${tip}"` : cls?` class="${cls}"`:"";   // a removed player's row is read-only
   el.innerHTML=`<table class="lb"><thead><tr><th>#</th><th>Player</th>${showCats()?'<th>Lvl</th>':''}<th>Status</th><th>Games</th><th>Wins</th><th>Losses</th><th>Win %</th><th title="Points for minus points against">+/−</th></tr></thead><tbody>`
     + (rk=>ids.map((id,i)=>{const p=PP[id];const medal=medalOf(rk[i],p);
-        return `<tr class="${podiumClass(rk[i],p)}"><td class="rank">${medal}</td><td class="lname"><span class="edit" data-rename="${id}" title="Click to rename">${esc(p.name)}</span> <button class="rx phist" data-phist="${id}" title="Game history">📊</button></td><td style="text-align:left">${chip(id)}</td><td style="text-align:left">${pst(id)}</td><td>${p.games}</td><td class="w edit" data-editw="${id}" title="Click to edit wins">${p.wins}</td><td class="l edit" data-editl="${id}" title="Click to edit losses">${p.losses}</td><td>${p.games?winpct(p)+'%':'—'}</td>${diffCell(p)}</tr>`;}).join(""))(placeList(ids.map(id=>PP[id])))
+        return `<tr class="${podiumClass(rk[i],p)}"><td class="rank">${medal}</td><td class="lname"><span${ed("rename",id,"Click to rename")}>${esc(p.name)}</span> <button class="rx phist" data-phist="${id}" title="Game history">📊</button></td><td style="text-align:left">${chip(id)}</td><td style="text-align:left">${pst(id)}</td><td>${p.games}</td><td${ed("editw",id,"Click to edit wins","w")}>${p.wins}</td><td${ed("editl",id,"Click to edit losses","l")}>${p.losses}</td><td>${p.games?winpct(p)+'%':'—'}</td>${diffCell(p)}</tr>`;}).join(""))(placeList(ids.map(id=>PP[id])))
     + `</tbody></table>`;
 }
 function ord(l){const i=lvlIdx(l);return i<0?9:i;}
@@ -4910,7 +4927,8 @@ function selfApply(i, level){
   const op={type:i.type, pid:i.pid, name:i.name, level, t:Date.now()};
   if(i.type==="new"){
     const same=Object.values(state.players).find(p=>p.name.trim().toLowerCase()===i.name.trim().toLowerCase());
-    op.pid=same?same.id:"p"+(state.seq++);
+    const back=same?null:removedOnes().find(p=>p.name.trim().toLowerCase()===i.name.trim().toLowerCase());   // removed earlier tonight: their record carries on
+    op.pid=same?same.id:back?back.id:"p"+(state.seq++);
   }else if(!P(i.pid)){ selfMark(i.id,"no"); commit(); return; }
   audit("fromPhone", (i.name||nmsafe(i.pid))+": "+({in:"check in",new:"check in, not on the list",bench:"take a break",back:"back from the break",out:"check out"}[i.type])+(i.level?" as "+lvlName(i.level)+(level!==i.level?" (organizer chose "+lvlName(level)+")":""):""));
   selfMark(i.id,"ok",op.pid);
@@ -4921,7 +4939,7 @@ function selfApply(i, level){
 }
 function selfPerform(op){
   const id=op.pid;
-  if(op.type==="new" && !P(id)) state.players[id]={id,name:op.name,level:null,in:false,openMix:true,qkey:0,games:0,wins:0,losses:0,pg:0};
+  if(op.type==="new" && !P(id) && !takeBack(op.name)) state.players[id]={id,name:op.name,level:null,in:false,openMix:true,qkey:0,games:0,wins:0,losses:0,pg:0};
   const p=P(id); if(!p) return;
   if(op.type==="in"||op.type==="new"){
     if(p.level!==op.level) setLevel(id,op.level);
