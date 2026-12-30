@@ -316,10 +316,10 @@ window.addEventListener("error",function(e){
   .addbox textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);
     color:var(--txt);font-size:.95rem;outline:none;resize:vertical;min-height:46px;font-family:inherit}
   .addbox textarea:focus{border-color:var(--accent)}
-  .rtools{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+  .rtools{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}   /* finding a name comes first: the search takes the room, and Sort drops below it when it is tight */
   .rtools select{background:var(--panel-2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:.8rem;font-family:inherit}
   /* Search and sort share one row; search takes the slack and sort keeps its natural width. */
-  .rtools .rsearch{flex:1 1 60px;width:auto;min-width:0;margin:0;padding:8px 11px;font-size:.85rem}
+  .rtools .rsearch{flex:1 1 200px;width:auto;min-width:0;margin:0;padding:8px 11px;font-size:.85rem}
   .rtools label.hint{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
   .rsearch{width:calc(100% - 32px);margin:0 16px 8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--txt);font-size:.9rem;outline:none}
   .rsearch:focus{border-color:var(--accent)}
@@ -923,10 +923,9 @@ window.addEventListener("error",function(e){
   /* self check-in on the admin's screen */
   .self-reqs[hidden]{display:none}
   .self-reqs{border:1px solid var(--accent);border-radius:14px;background:var(--panel);padding:8px 12px;margin-bottom:8px}
-  .self-h{font-weight:800;font-size:.82rem;padding:2px 0 4px}
   .self-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)} .self-row:first-child{border-top:0}
   .self-n{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
-  .self-row select{padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--txt);font:inherit;font-size:.85rem}
+
   .self-qr{display:flex;gap:18px;align-items:center;flex-wrap:wrap} .self-qr .qrbox{width:230px;flex:none;border:1px solid var(--line)}
   .self-side{display:flex;flex-direction:column;gap:6px;flex:1 1 180px} .self-code{font-size:2.6rem;letter-spacing:.14em;line-height:1.1;font-variant-numeric:tabular-nums}
   .self-acts,.self-seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
@@ -1045,7 +1044,7 @@ window.addEventListener("error",function(e){
 
   <!-- TOP: courts -->
   <div class="main-top">
-    <div class="self-reqs admin-only" id="selfReqs" hidden></div>   <!-- requests from players' phones that need the organizer -->
+    <div class="self-reqs admin-only" id="selfReqs" hidden></div>   <!-- what players did on their phones that the organizer should know -->
     <div class="courts" id="courts"></div>
   </div>
 
@@ -1071,7 +1070,6 @@ window.addEventListener("error",function(e){
             <option value="time">Check-in time</option>
           </select>
         </label>
-        <button class="btn-ghost btn-sm admin-only" id="checkOutAllBtn" title="Check everyone out — nobody is removed, they just leave the queue until checked in again">Check out all</button>
       </div>
       <div class="roster" id="roster"></div>
       </div>
@@ -1372,7 +1370,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-31a";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-31b";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -2550,18 +2548,6 @@ function joinQueue(id){
   enqueue(id);
 }
 function toggleCheckIn(id){ const p=P(id); if(!p) return; if(p.in) checkOut(id); else checkIn(id); }
-/* Start the check-in from scratch: everyone leaves the queue, players on a court finish their game first. */
-function checkOutAll(){
-  const ids=Object.values(state.players).filter(p=>p.in).map(p=>p.id);
-  if(!ids.length){ toast("Nobody is checked in"); return; }
-  const playing=ids.filter(onCourt).length;
-  if(!confirm("Check out all "+ids.length+" players?\n\nThe queue empties and you check people in again as they arrive."+(playing?" The "+playing+" on court finish their game first.":"")))return;
-  pushUndo();
-  ids.forEach(id=>{ const p=P(id); p.in=false; p.benched=false; p.grp=null; p.partner=null; });
-  state.queue=[]; state.qlocked=[]; state.frontPinned=[]; state.manualSig=null;
-  audit("checkOutAll", ids.length+" checked out");
-  commit(); toast(ids.length+" checked out — the queue is empty");
-}
 function checkIn(id){
   const p=P(id); if(!p||p.in) return;
   if(!p.level){ toast(p.name+" needs a category before check-in"); return; }   // no tier, no place in the line
@@ -4056,7 +4042,7 @@ function renderRoster(){
     return `<div class="rrow">
         <span class="rname">${nameEl}${pm}${inAt}${oc}</span>
         ${chkEl}${benchEl}
-        <div class="ricons">${pairBtn}<button class="rx phist" data-phist="${id}" title="Game history">📊</button>${isAdmin()?`<button class="rx" data-del="${id}" title="Remove">✕</button>`:""}</div>
+        <div class="ricons">${pairBtn}${isAdmin()?`<button class="rx" data-del="${id}" title="Remove">✕</button>`:""}</div>
         ${tiers}
       </div>`;
   }).join("");
@@ -4510,7 +4496,6 @@ document.body.addEventListener("change",e=>{
   if(inp&&inp.files){ addPhotosToSession(inp.dataset.addphotos, inp.files); inp.value=""; }
 });
 $("sortSel").addEventListener("change",e=>{state.sort=e.target.value;save();renderRoster();});
-if($("checkOutAllBtn")) $("checkOutAllBtn").addEventListener("click",()=>{ if(!isAdmin()){ toast("Admin only"); return; } checkOutAll(); });
 $("rSearch").addEventListener("input",e=>{rosterSearch=e.target.value.trim().toLowerCase();renderRoster();});
 document.body.addEventListener("input",e=>{ const t=e.target.closest("[data-logfilter]"); if(t) filterLogRows(t); const f=e.target.closest("[data-qfind]"); if(f) lvFind(f); });
 // a pasted or typed RSVP link fills the rest of the form
@@ -4863,7 +4848,9 @@ window.addEventListener("storage",e=>{                  // the admin window in t
 window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) enterTv(false); else if(location.hash!=="#tv"&&tvMode) exitTv(); });   // typing or bookmarking #tv works without a reload
 
 /* ---------- self check-in ----------
-   Players scan the QR code on the TV and check themselves in on their own phone, then follow their own place in line.
+   Players scan a QR code and check themselves in on their own phone, then follow their own place in line. The QR is the
+   same every night, so it is printed once; it checks them in to whichever open play is running. Nobody approves
+   anything: a check-in, a new name and a changed category all go straight in.
    A phone never writes the live open play: it leaves a request on the website (api.php ciSend), an admin device runs it
    through the same check-in as the buttons here, and the outcome goes into state.ciDone, which every phone already
    reads with the live open play. saveLive clears the finished requests in the same step, so if this device's push is
@@ -4871,8 +4858,8 @@ window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) en
    Needs the website (api.php) and an admin device that is open. */
 const SELF_TV_KEY="rp_checkin_tv", SELF_ME_KEY="rp_me";
 const SELF_TICK_MS=2000, SELF_KEEP=300;
-const self_={box:null, busy:false, off:false, started:false, tab:Math.random().toString(36).slice(2,6), quiet:"", ops:[], reqKey:"", ready:false};
-function selfUrl(code){ return location.origin+location.pathname+"#checkin"+(code?"="+code:""); }
+const self_={box:null, key:"", busy:false, off:false, started:false, tab:Math.random().toString(36).slice(2,6), quiet:"", ops:[], reqKey:"", ready:false};
+function selfUrl(code){ return location.origin+location.pathname+"#checkin="+code; }
 function selfOpen(){ return !!(server.on && server.live && state.session && state.session.active); }
 
 /* ---- the admin device: pick up the requests and run them ---- */
@@ -4894,43 +4881,35 @@ async function selfTick(){
   finally{ self_.busy=false; }
 }
 function selfTake(j){
+  if(j && j.key) self_.key=j.key;
   if(!j || !j.ok){ if(j && /unknown action/i.test(j.error||"")){ self_.off=true; } return; }   // an older api.php
   if(String(j.sid)!==String(state.session&&state.session.id)) return;   // this device is a step behind: wait for the poll
   self_.box=j; selfShare(); selfRenderAdmin();
 }
 async function selfRun(){
-  const b=self_.box; if(!b || !b.lead || !b.items.some(selfAuto)) return;
+  const todo_=()=>self_.box.items.filter(i=>!selfDone(i)), b=self_.box; if(!b || !b.lead || !todo_().length) return;
   await pollLive(true);                                                 // work on the newest copy, even in a hidden window
   if(!selfOpen() || String(b.sid)!==String(state.session.id)) return;
   if(live.pushing || live.dirty || dragSrc) return;                     // something of yours is on its way: next tick
-  const todo=b.items.filter(selfAuto); if(!todo.length) return;
-  todo.forEach(i=>selfApply(i, i.level));
+  const todo=todo_(); if(!todo.length) return;
+  todo.forEach(selfApply);
   self_.quiet=liveJson();
   selfRenderAdmin();
 }
 function selfDone(i){ return !!(state.ciDone && state.ciDone[i.id]); }
-/* Requests that need no decision: a regular with their usual category, and anything about a break or leaving.
-   A new name, a first category or a changed one waits for the organizer, because it decides who they play with. */
-function selfAuto(i){
-  if(selfDone(i) || i.type==="new") return false;
-  const p=P(i.pid); if(!p) return true;                                 // removed from the roster: answered with a no
-  return i.type!=="in" || (!!p.level && p.level===i.level);
-}
-function selfAsks(){ return self_.box && selfOpen() && String(self_.box.sid)===String(state.session.id) ? self_.box.items.filter(i=>!selfDone(i)&&!selfAuto(i)) : []; }
 function selfMark(id,r,pid){
   const d=state.ciDone=state.ciDone||{}; d[id]=pid?{r,pid}:{r};
   const k=Object.keys(d); for(let n=0;n<k.length-SELF_KEEP;n++) delete d[k[n]];
 }
-/* Run one request. level is the category to use: the one asked for, or the one the organizer picked instead. */
-function selfApply(i, level){
+function selfApply(i){
   const pick=[selSwap,selPair];                                         // a tap you have started is kept
-  const op={type:i.type, pid:i.pid, name:i.name, level, t:Date.now()};
+  const op={type:i.type, pid:i.pid, name:i.name, level:i.level, t:Date.now()};
   if(i.type==="new"){
     const same=Object.values(state.players).find(p=>p.name.trim().toLowerCase()===i.name.trim().toLowerCase());
     const back=same?null:removedOnes().find(p=>p.name.trim().toLowerCase()===i.name.trim().toLowerCase());   // removed earlier tonight: their record carries on
     op.pid=same?same.id:back?back.id:"p"+(state.seq++);
   }else if(!P(i.pid)){ selfMark(i.id,"no"); commit(); return; }
-  audit("fromPhone", (i.name||nmsafe(i.pid))+": "+({in:"check in",new:"check in, not on the list",bench:"take a break",back:"back from the break",out:"check out"}[i.type])+(i.level?" as "+lvlName(i.level)+(level!==i.level?" (organizer chose "+lvlName(level)+")":""):""));
+  audit("fromPhone", (i.name||nmsafe(i.pid))+": "+({in:"check in",new:"check in, not on the list",bench:"take a break",back:"back from the break",out:"check out"}[i.type])+(i.level?" as "+lvlName(i.level):""));
   selfMark(i.id,"ok",op.pid);
   selfNote(op); selfPerform(op);
   self_.ops.push(op); if(self_.ops.length>300) self_.ops.shift();
@@ -4949,12 +4928,19 @@ function selfPerform(op){
   else if(op.type==="back") checkIn(id);
   else if(op.type==="out"){ if(p.in) checkOut(id); else p.benched=false; }
 }
-/* Someone in the next games stepping out changes a match other players are counting on, so it stays on screen until dismissed. */
+/* What the organizer should know but need not act on: a name that was not on the list, a category that is not the usual one,
+   and someone leaving a match other players are counting on. Each stays on screen until dismissed. */
 function selfNote(op){
-  if(op.type!=="bench" && op.type!=="out") return;
-  const gi=queueGroups().groups.slice(0,Math.max(1,pinnedGroups())).findIndex(g=>g.includes(op.pid)); if(gi<0) return;
-  (state.ciNotes=state.ciNotes||[]).push({id:"n"+op.t+op.pid, t:op.t, m:nmsafe(op.pid)+(op.type==="bench"?" is taking a break":" checked out")+" and left "+(gi?"Group "+(gi+1):"Next up")});
-  if(state.ciNotes.length>10) state.ciNotes.shift();
+  const p=P(op.pid), n=op.type==="new"?op.name:nmsafe(op.pid); let m="";
+  if(op.type==="new" && !p) m=n+" joined, not on the list, as "+lvlName(op.level);
+  else if((op.type==="in"||op.type==="new") && p.level && p.level!==op.level) m=n+" changed category from "+lvlName(p.level)+" to "+lvlName(op.level);
+  else if(op.type==="bench"||op.type==="out"){
+    const gi=queueGroups().groups.slice(0,Math.max(1,pinnedGroups())).findIndex(g=>g.includes(op.pid));
+    if(gi>=0) m=n+(op.type==="bench"?" is taking a break":" checked out")+" and left "+(gi?"Group "+(gi+1):"Next up");
+  }
+  if(!m) return;
+  (state.ciNotes=state.ciNotes||[]).push({id:"n"+op.t+op.pid, t:op.t, m});
+  if(state.ciNotes.length>20) state.ciNotes.shift();
 }
 /* Undo puts back an older copy of the night. What players did on their phones since then was not the action being undone, so it is run again. */
 function selfAfterUndo(since){
@@ -4965,66 +4951,55 @@ function selfAfterUndo(since){
     const p=P(o.pid); if(p&&!was&&(o.type==="in"||o.type==="new")&&p.in) p.checkedInAt=p.waitSince=o.t;
   });
 }
-function selfAnswer(id, yes, level){
-  const i=self_.box && self_.box.items.find(x=>x.id===id); if(!i || selfDone(i)) return;
-  if(yes) selfApply(i, level||i.level);
-  else{ audit("phoneDeclined", (i.name||nmsafe(i.pid))+" · "+i.type); selfMark(i.id,"no"); commit(); toast("Declined — their phone tells them to see you"); }
-  selfRenderAdmin();
-}
 async function selfSet(op,value){
-  try{ const j=await api("ciSet",{op, value:value||"", dev:deviceTag()+"-"+self_.tab}); if(j.ok){ selfTake(j); return true; } toast(j.error||"Could not change that"); }
+  try{ const j=await api("ciSet",{op, value:value||"", dev:deviceTag()+"-"+self_.tab}); selfTake(j); if(j.ok || (j.reason==="closed"&&j.key)) return true; toast(j.error||"Could not change that"); }
   catch(e){ toast("Could not reach the website"); }
   return false;
 }
 
 /* ---- the admin device: what it shows ---- */
 function selfRenderAdmin(){
-  const btn=$("selfBtn"); if(btn) btn.hidden=!(self_.box&&selfOpen());
+  const btn=$("selfBtn"); if(btn) btn.hidden=!(server.on&&server.live)||self_.off;
   const el=$("selfReqs"); if(!el) return;
-  const asks=isAdmin()?selfAsks():[], notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[];
-  const key=JSON.stringify([asks.map(i=>[i.id,P(i.pid)&&P(i.pid).level,P(i.pid)&&P(i.pid).name]),notes.map(n=>n.id)]);
-  if(key!==self_.reqKey){                                               // redrawn only on a change, so an open category list stays open
-    self_.reqKey=key; el.hidden=!(asks.length||notes.length);
-    el.innerHTML=(asks.length?'<div class="self-h">📱 Waiting for your OK</div>':'')+asks.map(i=>{
-      const p=P(i.pid), why=i.type==="new"?"not on the list":p&&p.level?"usually "+lvlName(p.level):"no category yet";
-      return '<div class="self-row"><span class="self-n"><b>'+esc(i.type==="new"?i.name:nmsafe(i.pid))+'</b> <span class="hint">'+esc(why)+'</span></span>'
-        +'<select data-selflevel="'+esc(i.id)+'" aria-label="Category">'+LVLS.map(l=>'<option value="'+l+'"'+(l===i.level?' selected':'')+'>'+lvlName(l)+'</option>').join("")+'</select>'
-        +'<button class="btn-accent btn-sm" data-selfyes="'+esc(i.id)+'">Approve</button><button class="btn-ghost btn-sm" data-selfno="'+esc(i.id)+'">Decline</button></div>';
-    }).join("")+notes.map(n=>'<div class="self-row note"><span class="self-n">☕ '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
+  const notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[], key=JSON.stringify(notes.map(n=>n.id));
+  if(key!==self_.reqKey){
+    self_.reqKey=key; el.hidden=!notes.length;
+    el.innerHTML=notes.map(n=>'<div class="self-row"><span class="self-n">📱 '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
   }
   if(!$("selfModal").classList.contains("hidden")) selfRenderModal();
 }
+function selfLocal(){ return /^(localhost|127\.|\[::1\])/.test(location.hostname); }
+function selfSite(){ return (location.host+location.pathname).replace(/\/(index\.html)?$/,""); }
 function selfRenderModal(){
-  const b=self_.box, el=$("selfBody"); if(!b){ $("selfModal").classList.add("hidden"); return; }
-  const names=b.phones.filter(id=>P(id)).sort((x,y)=>nm(x).localeCompare(nm(y)));
-  const key=JSON.stringify([b.code,b.big,names.map(nm)]); if(el.dataset.key===key) return; el.dataset.key=key;
-  const local=/^(localhost|127\.|\[::1\])/.test(location.hostname);
-  el.innerHTML='<div class="self-qr"><div class="qrbox">'+qrSvg(selfUrl(b.code))+'</div><div class="self-side"><span class="hint">Tonight\'s code</span><b class="self-code">'+esc(b.code)+'</b>'
-    +'<span class="hint">Without a camera: open<br><b>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</b><br>and tap Check in</span>'
-    +'<div class="self-acts"><button class="btn btn-sm" data-selfprint>🖨 Print</button><button class="btn-ghost btn-sm" data-selfnew>New code</button></div></div></div>'
-    +(local?'<p class="self-warn">You opened the app on this computer only, so phones cannot reach this address. Open the website itself to get a code that works.</p>':'')
-    +'<div class="self-sec"><b>On the TV</b><div class="self-seg">'+[["auto","Automatic"],["on","Big QR"],["off","Small QR"]].map(([v,t])=>'<button class="btn-sm '+(b.big===v?"btn-accent":"btn-ghost")+'" data-selfbig="'+v+'">'+t+'</button>').join("")+'</div>'
+  const b=self_.box, el=$("selfBody"); if(!self_.key){ el.innerHTML='<p>One moment…</p>'; return; }
+  const names=b?b.phones.filter(id=>P(id)).sort((x,y)=>nm(x).localeCompare(nm(y))):[];
+  const key=JSON.stringify([self_.key,b&&b.code,b&&b.big,names.map(nm)]); if(el.dataset.key===key) return; el.dataset.key=key;
+  el.innerHTML='<div class="self-qr"><div class="qrbox">'+qrSvg(selfUrl(self_.key))+'</div><div class="self-side"><b>Print this once</b><span class="hint">The same QR code works every night. It checks players in to the open play that is running, straight into the queue.</span>'
+    +'<div class="self-acts"><button class="btn-accent btn-sm" data-selfprint'+(selfLocal()?' disabled':'')+'>🖨 Print</button><button class="btn-ghost btn-sm" data-selfkey>Replace QR</button></div></div></div>'
+    +(selfLocal()?'<p class="self-warn">You opened the app on this computer only, so phones cannot reach this address. Open the website itself to print a code that works.</p>':'')
+    +(!b?'<p class="hint" style="margin-top:16px">No open play is running. Players can check in once you start one.</p>'
+    :'<div class="self-sec"><b>Someone cannot scan?</b><span class="hint">They open <b>'+esc(selfSite())+'</b>, tap Check in and type tonight\'s code:</span><div class="self-acts" style="align-items:center"><b class="self-code">'+esc(b.code)+'</b><button class="btn-ghost btn-sm" data-selfnew>New code</button></div></div>'
+    +'<div class="self-sec"><b>QR code in the TV window</b><div class="self-seg">'+[["none","Not shown"],["auto","Automatic"],["on","Big"],["off","Small"]].map(([v,t])=>'<button class="btn-sm '+(b.big===v?"btn-accent":"btn-ghost")+'" data-selfbig="'+v+'">'+t+'</button>').join("")+'</div>'
     +'<span class="hint">Automatic: big until the first game starts, then small in the corner.</span></div>'
     +'<div class="self-sec"><b>Phones checked in: '+names.length+'</b><span class="hint">Reset a player who changed phones, or whose name someone else took.</span>'
-    +names.map(id=>'<div class="self-row"><span class="self-n">'+esc(nm(id))+'</span><button class="btn-ghost btn-sm" data-selfreset="'+esc(id)+'">Reset phone</button></div>').join("")+'</div>';
+    +names.map(id=>'<div class="self-row"><span class="self-n">'+esc(nm(id))+'</span><button class="btn-ghost btn-sm" data-selfreset="'+esc(id)+'">Reset phone</button></div>').join("")+'</div>');
 }
 function selfPrint(){
-  const b=self_.box, w=window.open("","_blank","width=700,height=900"); if(!b||!w){ toast("Allow pop-ups to print the code"); return; }
-  w.document.write('<!doctype html><title>Check-in</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px"><h1 style="font-size:40px;margin:0 0 6px">Rolling Peak</h1><p style="font-size:26px;margin:0 0 24px">Scan to check in</p><div style="width:420px;margin:0 auto">'+qrSvg(selfUrl(b.code))+'</div><p style="font-size:20px">Tonight\'s code: <b>'+esc(b.code)+'</b><br>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</p></body>');
+  const w=window.open("","_blank","width=700,height=900"); if(!w){ toast("Allow pop-ups to print the code"); return; }
+  w.document.write('<!doctype html><title>Rolling Peak check-in</title><style>@page{margin:14mm}body{font-family:system-ui,sans-serif;text-align:center;margin:0;color:#000}h1{font-size:44px;margin:0 0 4px}h2{font-size:34px;margin:0 0 10px}ol{display:inline-block;text-align:left;font-size:22px;line-height:1.6;margin:8px 0}p{font-size:16px;margin:6px 0}</style><h1>Rolling Peak</h1><h2>Scan to check in</h2><div style="width:125mm;margin:0 auto">'+qrSvg(selfUrl(self_.key))+'</div><ol><li>Point your phone camera at the code</li><li>Find your name and pick your category</li><li>Tap Check in: you are in the queue</li></ol><p>Keep the page open to see your place in line and who you play with.</p>');
   w.document.close(); w.focus(); setTimeout(()=>w.print(),200);
 }
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-selfyes],[data-selfno],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
+  const t=e.target.closest("[data-selfkey],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
   const d=t.dataset;
-  if(d.selfyes){ const s=document.querySelector('[data-selflevel="'+d.selfyes+'"]'); selfAnswer(d.selfyes,true,s&&s.value); }
-  else if(d.selfno) selfAnswer(d.selfno,false);
+  if(d.selfkey!==undefined){ if(confirm("Replace the QR code?\n\nEvery printed copy stops working and has to be printed again. Players already checked in stay in.") && await selfSet("key")) toast("New QR code — print it again"); }
   else if(d.selfnote){ state.ciNotes=(state.ciNotes||[]).filter(n=>n.id!==d.selfnote); save(); selfRenderAdmin(); }
   else if(d.selfbig) selfSet("big",d.selfbig);
   else if(d.selfprint!==undefined) selfPrint();
-  else if(d.selfnew!==undefined){ if(confirm("Make a new code?\n\nThe old QR code stops working, printed copies included. Players already checked in stay in.") && await selfSet("code")) toast("New code — the TV shows it now"); }
+  else if(d.selfnew!==undefined){ if(await selfSet("code")) toast("New code for tonight — the printed QR still works"); }
   else if(d.selfreset){ if(confirm("Free "+nm(d.selfreset)+" from the phone that checked them in?\n\nThey stay in the queue. The next phone that picks this name gets it.") && await selfSet("reset",d.selfreset)) toast("Phone reset"); }
 });
-$("selfBtn").addEventListener("click",()=>{ if(!isAdmin()||!self_.box) return; $("selfBody").dataset.key=""; $("selfModal").classList.remove("hidden"); selfRenderModal(); });
+$("selfBtn").addEventListener("click",()=>{ if(!isAdmin()) return; $("selfBody").dataset.key=""; $("selfModal").classList.remove("hidden"); selfRenderModal(); selfSet("").then(()=>selfRenderModal()); });
 $("selfClose").addEventListener("click",()=>$("selfModal").classList.add("hidden"));
 $("selfModal").addEventListener("click",e=>{ if(e.target===$("selfModal")) $("selfModal").classList.add("hidden"); });
 
@@ -5032,21 +5007,21 @@ $("selfModal").addEventListener("click",e=>{ if(e.target===$("selfModal")) $("se
    The code is not part of the live open play (anyone can read that from home). The admin window hands it to the TV
    window through this browser's storage, so the TV has to be opened from the computer that is logged in. */
 function selfShare(){
-  const b=self_.box, v=b?JSON.stringify({sid:String(b.sid),code:b.code,big:b.big}):null;
+  const b=self_.box, v=b?JSON.stringify({sid:String(b.sid),code:b.code,key:b.key,big:b.big}):null;
   try{ if(localStorage.getItem(SELF_TV_KEY)===v) return; v?localStorage.setItem(SELF_TV_KEY,v):localStorage.removeItem(SELF_TV_KEY); }catch(e){}
   if(tvMode) renderTv();
 }
 function selfTvInfo(){
-  try{ const j=JSON.parse(localStorage.getItem(SELF_TV_KEY)||"null"); return j && state.session.active && j.sid===String(state.session.id) ? j : null; }catch(e){ return null; }
+  try{ const j=JSON.parse(localStorage.getItem(SELF_TV_KEY)||"null"); return j && j.big!=="none" && state.session.active && j.sid===String(state.session.id) ? j : null; }catch(e){ return null; }
 }
 function selfTvBig(q){ return !!q && (q.big==="on" || (q.big!=="off" && !state.games && !state.courts.some(c=>c.seats.every(x=>x)))); }
 function selfTvScreen(q){
   const n=Object.values(state.players).filter(p=>p.in).length;
-  return '<div class="tv-check"><div class="qrbox">'+qrSvg(selfUrl(q.code))+'</div><div class="tv-ct"><h2>Scan to check in</h2><p>Then follow your games and your place in line on your phone.</p>'
-    +'<div class="tv-cc"><span>Can\'t scan? Go to <b>'+esc((location.host+location.pathname).replace(/\/(index\.html)?$/,""))+'</b> and tap Check in</span><span>Tonight\'s code</span><strong>'+esc(q.code)+'</strong></div>'
+  return '<div class="tv-check"><div class="qrbox">'+qrSvg(selfUrl(q.key))+'</div><div class="tv-ct"><h2>Scan to check in</h2><p>Then follow your games and your place in line on your phone.</p>'
+    +'<div class="tv-cc"><span>Can\'t scan? Go to <b>'+esc(selfSite())+'</b> and tap Check in</span><span>Tonight\'s code</span><strong>'+esc(q.code)+'</strong></div>'
     +'<p class="tv-cn"><b>'+n+'</b> player'+(n===1?"":"s")+' checked in</p></div></div>';
 }
-function selfTvCorner(q){ return '<div class="tv-qr"><div class="qrbox">'+qrSvg(selfUrl(q.code))+'</div><div><b>Scan to check in</b><span>and follow your games on your phone</span></div></div>'; }
+function selfTvCorner(q){ return '<div class="tv-qr"><div class="qrbox">'+qrSvg(selfUrl(q.key))+'</div><div><b>Scan to check in</b><span>and follow your games on your phone</span></div></div>'; }
 window.addEventListener("storage",e=>{ if(tvMode && e.key===SELF_TV_KEY) renderTv(); });
 
 /* ---- the player's phone ---- */
@@ -5074,7 +5049,7 @@ function meSettle(){
   if(!meHere() || !me.req) return;
   const d=state.ciDone && state.ciDone[me.req.id]; if(!d) return;
   if(d.r==="ok"){ if(d.pid) me.pid=d.pid; meUi.err=""; }
-  else{ meUi.err="The organizer could not confirm your check-in. Please see them at the desk, or try again."; if(me.req.type==="in"||me.req.type==="new") me.pid=""; }
+  else{ meUi.err="Your name is no longer on the list. Look for it again, or tap I'm not on the list."; if(me.req.type==="in"||me.req.type==="new") me.pid=""; }
   me.req=null; meSave();
 }
 async function meSend(type, o){
@@ -5124,15 +5099,15 @@ function renderMe(){
   if(w==="loading") h='<div class="me-card"><h2>One moment…</h2></div>';
   else if(w==="offline") h='<div class="me-card"><h2>Check-in is not available</h2><p>This page cannot reach the open play. Check your internet, or ask the organizer to check you in.</p>'+go("reload","Try again")+'</div>';
   else if(w==="closed") h='<div class="me-card"><h2>No open play right now</h2><p>Check-in opens when the organizer starts the open play. This page updates by itself.</p></div>';
-  else if(w==="code") h='<div class="me-card"><h2>Check in</h2><p>Scan the QR code on the TV, or type tonight\'s code.</p>'+err+'<input id="meCode" class="me-in code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Tonight\'s code" autocomplete="off">'+go("code","Continue")+'</div>';
+  else if(w==="code") h='<div class="me-card"><h2>Check in</h2><p>Scan the QR code at the venue, or type tonight\'s code. The organizer has it.</p>'+err+'<input id="meCode" class="me-in code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Tonight\'s code" autocomplete="off">'+go("code","Continue")+'</div>';
   else if(w==="names") h='<div class="me-card"><h2>Find your name</h2>'+err+'<input id="meQ" class="me-in" placeholder="Type your name" aria-label="Your name" autocomplete="off" value="'+esc(meUi.q)+'"><div id="meList" class="me-list">'+meNames()+'</div>'+go("new","I\'m not on the list","alt")+'</div>';
   else if(w==="level"){
     const p=P(meUi.pid);
     h='<div class="me-card"><h2>Hi, '+esc(p.name)+'</h2>'+err+(p.in?'<p>You are already checked in. Tap below to follow your games on this phone.</p>'+go("link","This is me")
-      : '<p>'+(p.level?'Check your category. If you change it, the organizer confirms it first.':'Pick your category. The organizer confirms it.')+'</p>'+meLevels()+go("in",meUi.busy?"Checking in…":"Check in"))+go("backnames","That\'s not me","alt")+'</div>';
+      : '<p>'+(p.level?'Check your category, then tap Check in.':'Pick your category, then tap Check in.')+'</p>'+meLevels()+go("in",meUi.busy?"Checking in…":"Check in"))+go("backnames","That\'s not me","alt")+'</div>';
   }
-  else if(w==="new") h='<div class="me-card"><h2>Not on the list</h2><p>Type your name and pick your category. The organizer confirms it.</p>'+err+'<input id="meNew" class="me-in" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="name" value="'+esc(meUi.name)+'">'+meLevels()+go("sendnew",meUi.busy?"Sending…":"Ask to join")+go("backnames","Back to the list","alt")+'</div>';
-  else if(w==="pending") h='<div class="me-card"><h2>Sent to the organizer</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue as soon as it is confirmed. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
+  else if(w==="new") h='<div class="me-card"><h2>Not on the list</h2><p>Type your name and pick your category.</p>'+err+'<input id="meNew" class="me-in" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="name" value="'+esc(meUi.name)+'">'+meLevels()+go("sendnew",meUi.busy?"Checking in…":"Check in")+go("backnames","Back to the list","alt")+'</div>';
+  else if(w==="pending") h='<div class="me-card"><h2>Checking you in…</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue in a few seconds. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
   else h=err+meStatus(go);
   el.innerHTML='<div class="me-top"><img src="mark.svg" alt=""><b>Rolling Peak</b><button type="button" class="btn-ghost btn-sm" data-me="exit">Club home</button></div><div class="me-body">'+h+'</div>';
   if(fresh_){ el.scrollTop=0; const f=$("meCode"); if(f) f.focus(); } else el.scrollTop=top;
@@ -5170,7 +5145,7 @@ function meStatus(go){
     more='<p class="me-tag">'+(w.fixed?"Your match is set":"Likely match — it can still change")+'</p>'+vs(w.ids); }
   const pos=state.queue.indexOf(id);
   const stats='<div class="me-stats"><div><b>'+(pos>=0?(pos+1)+' of '+state.queue.length:"—")+'</b><span>In line</span></div><div><b'+(pos>=0?' data-wait="'+waitSince(id)+'"':'')+'>'+(pos>=0?fmtWait(Date.now()-waitSince(id)):"—")+'</b><span>Waited</span></div><div><b>'+p.wins+'–'+p.losses+'</b><span>Won–lost</span></div></div>';
-  const acts=sent?'<p class="me-dim">Sending to the organizer…</p><p class="me-dim" id="meSlow"></p>'
+  const acts=sent?'<p class="me-dim">One moment…</p><p class="me-dim" id="meSlow"></p>'
     : p.in ? '<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out for the night","alt")+'</div>'
     : p.benched ? go("back","I'm back")+go("out","Check out for the night","alt") : go("again","Check in again");
   return '<div class="me-card me-now '+cls+'"><p class="me-who">'+esc(p.name)+(p.level?' · '+lvlName(p.level):'')+'</p><h2>'+esc(big)+'</h2>'+(sub?'<p>'+sub+'</p>':'')+more+'</div>'
@@ -5224,7 +5199,7 @@ $("meView").addEventListener("click",e=>{ const b=e.target.closest("[data-me]");
 $("meView").addEventListener("input",e=>{ if(e.target.id==="meQ"){ meUi.q=e.target.value; $("meList").innerHTML=meNames(); } else if(e.target.id==="meNew") meUi.name=e.target.value; });
 $("meView").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.id==="meCode") meAct("code"); });
 $("landingCheckin").addEventListener("click",()=>enterMe());
-function selfHash(){ const m=/^#checkin(?:=(\d{4}))?$/.exec(location.hash); if(m) enterMe(m[1]); }
+function selfHash(){ const m=/^#checkin(?:=(\d{4}|[a-f0-9]{12}))?$/.exec(location.hash); if(m) enterMe(m[1]); }
 window.addEventListener("hashchange",selfHash);
 setInterval(meTick,1000);
 serverReady.finally(()=>{ self_.ready=true; renderMe(); selfRenderAdmin(); });

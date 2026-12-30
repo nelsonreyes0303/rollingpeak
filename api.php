@@ -23,12 +23,12 @@
  *                                               409 { conflict:true, version, state } so the device can catch up and redo
  * POST ?action=auditAdd     key, id, entries -> append audit entries (JSON array) to that open play's log, data/audit/<id>.jsonl
  * POST ?action=auditGet     key, id          -> { ok, entries:[...] } that open play's log from every admin device, oldest first
- * POST ?action=ciCode       code             -> { ok } is this tonight's check-in code?
+ * POST ?action=ciCode       code             -> { ok } is this tonight's check-in code, or the key in the printed QR?
  * POST ?action=ciSend       token, type, ... -> { ok, id } a player's phone asks for something: in (check in), new (not on the
  *                                               roster), bench, back, out. It waits in data/.checkin until an admin device does it
  * POST ?action=ciLeave      token, player    -> { ok } this phone no longer follows that player
  * POST ?action=ciInbox      key, dev         -> { ok, sid, code, big, items, phones, lead } what the phones asked for, for an admin device
- * POST ?action=ciSet        key, op, value   -> op code (make a new code), big (auto|on|off: the large QR on the TV), reset (free a
+ * POST ?action=ciSet        key, op, value   -> op key (replace the printed QR), code (new code for tonight), big (none|auto|on|off: the QR on the TV), reset (free a
  *                                               player from the phone that checked them in); replies like ciInbox
  *
  * The live open play is one shared record (data/live.json) so any number of admin devices can run the same
@@ -50,6 +50,7 @@ const LIVE_FILE  = DATA_DIR . '/live.json';           // the one live open play 
 const LIVE_VER_FILE = DATA_DIR . '/live.ver';         // just the live version number, for cheap polling
 const AUDIT_DIR  = DATA_DIR . '/audit';               // one JSON-lines file per open play: every admin device's actions
 const CHECKIN_FILE = DATA_DIR . '/.checkin';          // tonight's check-in code and the requests from players' phones
+const QRKEY_FILE = DATA_DIR . '/.qrkey';             // the key in the printed QR code; the same every night until an admin replaces it
 const CI_LEVELS = ['beginner', 'novice', 'lowint', 'highint', 'advanced'];
 const CI_MAX_ITEMS = 200;
 const CI_BAD_MAX = 30;                                // wrong codes from one address before it has to wait…
@@ -282,7 +283,8 @@ function parseRsvpNames(string $html): array {
  * Phones never write the live open play. They leave a request here; an admin device picks it up, runs it through the
  * app's own check-in, and records the outcome in state.ciDone. saveLive then clears the requests that are done, in the
  * same locked step, so a request is neither lost nor run twice. Everything belongs to one open play: a new one starts
- * empty with a new code. The file holds the code, so it is a dot file, which data/.htaccess never serves.
+ * empty with a new code. The printed QR carries a key of its own (data/.qrkey) that works in every open play, so it is
+ * printed once. Both are dot files, which data/.htaccess never serves.
  * All of these are called inside withLock(). */
 function ciLiveSession(): ?object {
   $st = readLive()['state'] ?? null;
@@ -290,10 +292,19 @@ function ciLiveSession(): ?object {
   return is_object($s) && !empty($s->active) && isset($s->id) ? $st : null;
 }
 function ciNewCode(string $not = ''): string { do { $c = (string)random_int(1000, 9999); } while ($c === $not); return $c; }
+function ciKey(bool $new = false): string {
+  $k = !$new && is_file(QRKEY_FILE) ? trim((string)file_get_contents(QRKEY_FILE)) : '';
+  if (preg_match('/^[a-f0-9]{12}$/', $k)) return $k;
+  $k = bin2hex(random_bytes(6)); $tmp = QRKEY_FILE . '.tmp';
+  if (file_put_contents($tmp, $k) === false) fail('Cannot save the QR key', 500);
+  @chmod($tmp, 0600);
+  if (!rename($tmp, QRKEY_FILE)) fail('Cannot save the QR key', 500);
+  return $k;
+}
 function ciLoad(string $sid): array {
   $b = is_file(CHECKIN_FILE) ? json_decode((string)file_get_contents(CHECKIN_FILE), true) : null;
   if (is_array($b) && ($b['sid'] ?? '') === $sid) return $b;
-  $b = ['sid' => $sid, 'code' => ciNewCode(), 'big' => 'auto', 'items' => [], 'phones' => [], 'bad' => [], 'lead' => null];
+  $b = ['sid' => $sid, 'code' => ciNewCode(), 'big' => 'none', 'items' => [], 'phones' => [], 'bad' => [], 'lead' => null];
   ciSave($b);
   return $b;
 }
@@ -310,10 +321,10 @@ function ciCheckCode(array &$b, string $code): ?array {
   foreach ($b['bad'] as $k => $v) if ($now - $v[1] > CI_BAD_SECS) unset($b['bad'][$k]);
   $n = $b['bad'][$ip][0] ?? 0;
   if ($n >= CI_BAD_MAX) return ciNo('wait', 'Too many wrong codes. Wait a few minutes, or ask the organizer to check you in.');
-  if ($code !== '' && hash_equals((string)$b['code'], $code)) return null;
+  if ($code !== '' && (hash_equals((string)$b['code'], $code) || hash_equals(ciKey(), $code))) return null;
   $b['bad'][$ip] = [$n + 1, $b['bad'][$ip][1] ?? $now];
   ciSave($b);
-  return ciNo('code', 'That code is not right. Check the code on the TV.');
+  return ciNo('code', 'That code does not work. Scan the QR code at the venue again, or ask the organizer for tonight\'s code.');
 }
 function ciToken(): string {
   $t = (string)($_POST['token'] ?? '');
@@ -322,7 +333,7 @@ function ciToken(): string {
 }
 function ciAdminView(array $b, bool $lead): array {
   $items = array_map(function ($i) { unset($i['tok']); return $i; }, array_values($b['items']));
-  return ['ok' => true, 'sid' => $b['sid'], 'code' => $b['code'], 'big' => $b['big'], 'items' => $items,
+  return ['ok' => true, 'sid' => $b['sid'], 'code' => $b['code'], 'key' => ciKey(), 'big' => $b['big'], 'items' => $items,
           'phones' => array_map('strval', array_keys($b['phones'])), 'lead' => $lead];
 }
 /* Clear the requests this version of the open play has dealt with. A player added from "I'm not listed" gets the phone that asked. */
@@ -589,10 +600,11 @@ switch ($action) {
     $dev = substr(cleanId((string)($_POST['dev'] ?? '')), 0, 40); $op = $action === 'ciSet' ? (string)($_POST['op'] ?? '') : '';
     $value = (string)($_POST['value'] ?? '');
     out(withLock(function () use ($dev, $op, $value) {
-      $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.');
+      if ($op === 'key') ciKey(true);
+      $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.') + ['key' => ciKey()];   // the QR can be printed any day
       $b = ciLoad((string)$st->session->id); $was = json_encode($b);
       if ($op === 'code') $b['code'] = ciNewCode((string)$b['code']);
-      if ($op === 'big' && in_array($value, ['auto', 'on', 'off'], true)) $b['big'] = $value;
+      if ($op === 'big' && in_array($value, ['none', 'auto', 'on', 'off'], true)) $b['big'] = $value;
       if ($op === 'reset') unset($b['phones'][cleanId($value)]);
       // One admin device at a time runs the requests that need no decision, so two never do the same one.
       $now = time(); $l = $b['lead'];

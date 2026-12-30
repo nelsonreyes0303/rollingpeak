@@ -12,3 +12,5 @@ data/live.ver
 data/audit/
 data/.checkin
 data/.checkin.tmp
+data/.qrkey
+data/.qrkey.tmp

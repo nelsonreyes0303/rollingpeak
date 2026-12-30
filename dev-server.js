@@ -29,6 +29,7 @@ const F = {
   seed: path.join(DATA, 'upcoming.seed.json'),
   live: path.join(DATA, 'live.json'),
   checkin: path.join(DATA, '.checkin'),
+  qrkey: path.join(DATA, '.qrkey'),
 };
 const cleanId = s => String(s || '').replace(/[^A-Za-z0-9_-]/g, '');            // same rule as api.php
 const auditFile = id => path.join(DATA, 'audit', cleanId(id) + '.jsonl');       // one log per open play, like api.php
@@ -105,10 +106,15 @@ const ciNo = (reason, error) => ({ ok: false, reason, error });
 const ciLiveSession = () => { const st = readLive().state; return st && st.session && st.session.active && st.session.id ? st : null; };
 const ciNewCode = not => { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (c === not); return c; };
 const ciSave = b => writeJson(F.checkin, b);
+function ciKey(fresh) {
+  let k = ''; if (!fresh) try { k = fs.readFileSync(F.qrkey, 'utf8').trim(); } catch (_) {}
+  if (!/^[a-f0-9]{12}$/.test(k)) { k = crypto.randomBytes(6).toString('hex'); fs.writeFileSync(F.qrkey, k); }
+  return k;
+}
 function ciLoad(sid) {
   let b = readJson(F.checkin, null);
   if (b && b.sid === sid) return b;
-  b = { sid, code: ciNewCode(), big: 'auto', items: [], phones: {}, bad: {}, lead: null };
+  b = { sid, code: ciNewCode(), big: 'none', items: [], phones: {}, bad: {}, lead: null };
   ciSave(b); return b;
 }
 function ciCheckCode(b, code, ip) {
@@ -116,9 +122,9 @@ function ciCheckCode(b, code, ip) {
   for (const x of Object.keys(b.bad)) if (now - b.bad[x][1] > 300) delete b.bad[x];
   const n = b.bad[k] ? b.bad[k][0] : 0;
   if (n >= 30) return ciNo('wait', 'Too many wrong codes. Wait a few minutes, or ask the organizer to check you in.');
-  if (code && code === b.code) return null;
+  if (code && (code === b.code || code === ciKey())) return null;
   b.bad[k] = [n + 1, b.bad[k] ? b.bad[k][1] : now]; ciSave(b);
-  return ciNo('code', 'That code is not right. Check the code on the TV.');
+  return ciNo('code', 'That code does not work. Scan the QR code at the venue again, or ask the organizer for tonight\'s code.');
 }
 function ciPrune(st) {
   const b = readJson(F.checkin, null), done = st.ciDone;
@@ -152,15 +158,16 @@ function ciSend(body, ip) {
   return { ok: true, id, sid: b.sid };
 }
 function ciAdmin(body, op) {
-  const st = ciLiveSession(); if (!st) return ciNo('closed', 'No open play is running right now.');
+  if (op === 'key') ciKey(true);
+  const st = ciLiveSession(); if (!st) return { ...ciNo('closed', 'No open play is running right now.'), key: ciKey() };
   const b = ciLoad(String(st.session.id)), was = JSON.stringify(b), dev = cleanId(body.dev).slice(0, 40);
   if (op === 'code') b.code = ciNewCode(b.code);
-  if (op === 'big' && ['auto', 'on', 'off'].includes(body.value)) b.big = body.value;
+  if (op === 'big' && ['none', 'auto', 'on', 'off'].includes(body.value)) b.big = body.value;
   if (op === 'reset') delete b.phones[cleanId(body.value)];
   const now = Math.floor(Date.now() / 1000), l = b.lead, lead = !!dev && (!l || l.dev === dev || now - l.at > 8);
   if (lead && (!l || l.dev !== dev || now - l.at >= 3)) b.lead = { dev, at: now };
   if (JSON.stringify(b) !== was) ciSave(b);
-  return { ok: true, sid: b.sid, code: b.code, big: b.big, items: b.items.map(({ tok, ...i }) => i), phones: Object.keys(b.phones), lead };
+  return { ok: true, sid: b.sid, code: b.code, key: ciKey(), big: b.big, items: b.items.map(({ tok, ...i }) => i), phones: Object.keys(b.phones), lead };
 }
 
 /* ---- multipart form parsing, enough for what the app sends ---- */
