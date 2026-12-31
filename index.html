@@ -942,6 +942,7 @@ window.addEventListener("error",function(e){
   .me-in{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--txt);font:inherit;font-size:1.05rem;outline:none} .me-in:focus{border-color:var(--accent)} .me-in.code{font-size:2rem;text-align:center;letter-spacing:.3em}
   .me-go{padding:15px;font-size:1.05rem;background:var(--accent);color:var(--ink)} .me-go.alt{background:transparent;border:1px solid var(--line);color:var(--txt);font-size:.95rem;padding:13px} .me-go:disabled{opacity:.6}
   .me-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto} .me-name{display:flex;align-items:center;gap:8px;text-align:left;padding:13px 14px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:1rem;flex:none} .me-name span{flex:1;min-width:0;overflow-wrap:anywhere} .me-name i{font-style:normal;font-weight:600;font-size:.74rem;color:var(--muted)}
+  .me-name.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)} .me-name:disabled{opacity:.5} .me-game{display:flex;flex-direction:column;gap:12px}
   .me-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px} .me-lv button{padding:13px 8px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:.95rem} .me-lv button.on{border-color:var(--accent);background:var(--accent);color:var(--ink)}
   .me-who{color:var(--muted);font-weight:600;font-size:.9rem} .me-now.hot{border:2px solid var(--int);background:var(--int-soft)} .me-now.next{border:2px solid var(--accent)}
   .me-tag{font-weight:700;font-size:.84rem;color:var(--muted)}
@@ -1370,7 +1371,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-31b";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-31c";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -3535,8 +3536,11 @@ function cancelSetup(gid){
 }
 function confirmSetup(){
   if(setupPick.length!==4){ toast("Pick exactly 4 players"); return; }
+  const four=setupPick.slice(); closeSetup(); setUpFour(four);
+}
+/* Used by the Set up game button and by a game a player asked for, once it is approved. */
+function setUpFour(four){
   pushUndo();
-  const four=setupPick.slice();
   four.forEach(id=>freeGroupOf(id));                            // drop any old grouping first
   state.grpSeq=(state.grpSeq||0)+1; const gid="s"+state.grpSeq;   // "s" = set up by the admin; Play again uses "g"
   four.forEach(id=>{ P(id).grp=gid; });                          // same group = they play as one foursome
@@ -3550,7 +3554,7 @@ function confirmSetup(){
   state.manualSig=null;
   clearFrontPin();            // the held groups were worked out before this one existed; re-derive them
   audit("setUpGame", four.map(nmsafe).join(", ")+" -> slot "+at+(playing.length?" · waiting for "+playing.map(nmsafe).join(", "):""));
-  closeSetup(); commit();
+  commit();
   const gi=playing.length ? -1 : queueGroups().groups.findIndex(g=>g.includes(waiting[0]));
   toast(playing.length
     ? "Game set — waiting for "+playing.map(nm).join(" & ")+" to finish: "+four.map(nm).join(", ")
@@ -4849,8 +4853,8 @@ window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) en
 
 /* ---------- self check-in ----------
    Players scan a QR code and check themselves in on their own phone, then follow their own place in line. The QR is the
-   same every night, so it is printed once; it checks them in to whichever open play is running. Nobody approves
-   anything: a check-in, a new name and a changed category all go straight in.
+   same every night, so it is printed once; it checks them in to whichever open play is running. A check-in, a new name
+   and a changed category all go straight in. Only a game a player wants to set up waits for the organizer's OK.
    A phone never writes the live open play: it leaves a request on the website (api.php ciSend), an admin device runs it
    through the same check-in as the buttons here, and the outcome goes into state.ciDone, which every phone already
    reads with the live open play. saveLive clears the finished requests in the same step, so if this device's push is
@@ -4858,7 +4862,7 @@ window.addEventListener("hashchange",()=>{ if(location.hash==="#tv"&&!tvMode) en
    Needs the website (api.php) and an admin device that is open. */
 const SELF_TV_KEY="rp_checkin_tv", SELF_ME_KEY="rp_me";
 const SELF_TICK_MS=2000, SELF_KEEP=300;
-const self_={box:null, key:"", busy:false, off:false, started:false, tab:Math.random().toString(36).slice(2,6), quiet:"", ops:[], reqKey:"", ready:false};
+const self_={box:null, key:"", busy:false, off:false, started:false, tab:Math.random().toString(36).slice(2,6), quiet:"", ops:[], reqKey:"", told:new Set(), ready:false};
 function selfUrl(code){ return location.origin+location.pathname+"#checkin="+code; }
 function selfOpen(){ return !!(server.on && server.live && state.session && state.session.active); }
 
@@ -4887,7 +4891,7 @@ function selfTake(j){
   self_.box=j; selfShare(); selfRenderAdmin();
 }
 async function selfRun(){
-  const todo_=()=>self_.box.items.filter(i=>!selfDone(i)), b=self_.box; if(!b || !b.lead || !todo_().length) return;
+  const todo_=()=>self_.box.items.filter(i=>!selfDone(i)&&i.type!=="game"), b=self_.box; if(!b || !b.lead || !todo_().length) return;
   await pollLive(true);                                                 // work on the newest copy, even in a hidden window
   if(!selfOpen() || String(b.sid)!==String(state.session.id)) return;
   if(live.pushing || live.dirty || dragSrc) return;                     // something of yours is on its way: next tick
@@ -4957,15 +4961,39 @@ async function selfSet(op,value){
   return false;
 }
 
+/* ---- games players ask for: the organizer decides ---- */
+function selfGames(){ return isAdmin() && selfOpen() && self_.box && String(self_.box.sid)===String(state.session.id) ? self_.box.items.filter(i=>i.type==="game"&&!selfDone(i)) : []; }
+function selfFour(i){ return [i.pid].concat(i.with||[]); }
+/* Why a game cannot go ahead right now, or "": someone took a break, left or was removed since it was asked for. */
+function selfGameStop(i){
+  const ok=new Set(setupEligible().map(p=>p.id)), out=selfFour(i).filter(id=>!ok.has(id));
+  return out.length ? out.map(id=>P(id)?nm(id):"Someone removed").join(" and ")+(out.length>1?" are":" is")+" not in right now" : "";
+}
+function selfGameAnswer(id, yes){
+  const i=selfGames().find(x=>x.id===id); if(!i){ toast("That request was already answered or cancelled"); selfRenderAdmin(); return; }
+  const stop=yes?selfGameStop(i):""; if(stop){ toast(stop); return; }
+  audit(yes?"approveGame":"declineGame", nmsafe(i.pid)+" asked for "+selfFour(i).map(nmsafe).join(", "));
+  selfMark(id, yes?"ok":"no");
+  if(yes) setUpFour(selfFour(i)); else{ commit(); toast("Declined — "+nmsafe(i.pid)+"'s phone says so"); }
+  selfRenderAdmin();
+}
+function selfGameRow(i){
+  const four=selfFour(i), stop=selfGameStop(i), set=four.filter(id=>P(id)&&isSetupGrp(P(id).grp)), play=four.filter(id=>P(id)&&onCourt(id));
+  const say=[stop, set.length?set.map(nm).join(" and ")+" already in a set game, which this replaces":"", play.length?"waits for "+play.map(nm).join(" and ")+" to finish playing":""].filter(Boolean).join(" · ");
+  return '<div class="self-row"><span class="self-n">🎯 <b>'+esc(P(i.pid)?nm(i.pid):"A player")+'</b> wants to set up a game <span class="hint">'+fmtTime(i.at)+'</span><br>'
+    +four.map(id=>P(id)?esc(nm(id))+' '+chip(id):"(removed)").join(", ")+(say?'<br><span class="hint">'+esc(say)+'</span>':'')+'</span>'
+    +'<button class="btn-accent btn-sm" data-selfgame="'+esc(i.id)+'"'+(stop?' disabled':'')+'>Approve</button><button class="btn-ghost btn-sm" data-selfnogame="'+esc(i.id)+'">Decline</button></div>';
+}
+
 /* ---- the admin device: what it shows ---- */
 function selfRenderAdmin(){
   const btn=$("selfBtn"); if(btn) btn.hidden=!(server.on&&server.live)||self_.off;
   const el=$("selfReqs"); if(!el) return;
-  const notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[], key=JSON.stringify(notes.map(n=>n.id));
-  if(key!==self_.reqKey){
-    self_.reqKey=key; el.hidden=!notes.length;
-    el.innerHTML=notes.map(n=>'<div class="self-row"><span class="self-n">📱 '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
-  }
+  const games=selfGames(), notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[];
+  const html=games.map(selfGameRow).join("")+notes.map(n=>'<div class="self-row"><span class="self-n">📱 '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
+  if(html!==self_.reqKey){ self_.reqKey=html; el.hidden=!html; el.innerHTML=html; }
+  const fresh_=games.find(i=>!self_.told.has(i.id)); games.forEach(i=>self_.told.add(i.id));   // you may be scrolled down to the queue
+  if(fresh_) toast("🎯 "+nmsafe(fresh_.pid)+" wants to set up a game — approve it at the top");
   if(!$("selfModal").classList.contains("hidden")) selfRenderModal();
 }
 function selfLocal(){ return /^(localhost|127\.|\[::1\])/.test(location.hostname); }
@@ -4990,9 +5018,11 @@ function selfPrint(){
   w.document.close(); w.focus(); setTimeout(()=>w.print(),200);
 }
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-selfkey],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
+  const t=e.target.closest("[data-selfgame],[data-selfnogame],[data-selfkey],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
   const d=t.dataset;
   if(d.selfkey!==undefined){ if(confirm("Replace the QR code?\n\nEvery printed copy stops working and has to be printed again. Players already checked in stay in.") && await selfSet("key")) toast("New QR code — print it again"); }
+  else if(d.selfgame) selfGameAnswer(d.selfgame,true);
+  else if(d.selfnogame) selfGameAnswer(d.selfnogame,false);
   else if(d.selfnote){ state.ciNotes=(state.ciNotes||[]).filter(n=>n.id!==d.selfnote); save(); selfRenderAdmin(); }
   else if(d.selfbig) selfSet("big",d.selfbig);
   else if(d.selfprint!==undefined) selfPrint();
@@ -5026,7 +5056,7 @@ window.addEventListener("storage",e=>{ if(tvMode && e.key===SELF_TV_KEY) renderT
 
 /* ---- the player's phone ---- */
 let meMode=false, me=null, meWasCourt="";
-const meUi={code:"", screen:"", pid:"", level:"", q:"", err:"", busy:false, isNew:false, name:""};
+const meUi={code:"", screen:"", pid:"", level:"", q:"", err:"", busy:false, isNew:false, name:"", pick:null, gq:""};   // pick: the players chosen while setting up a game
 try{ me=JSON.parse(localStorage.getItem(SELF_ME_KEY)||"null"); }catch(e){}
 function meSave(){ try{ me?localStorage.setItem(SELF_ME_KEY,JSON.stringify(me)):localStorage.removeItem(SELF_ME_KEY); }catch(e){} }
 function meHere(){ return !!(me && state.session && state.session.active && me.sid===String(state.session.id)); }
@@ -5046,7 +5076,10 @@ function exitMe(){
 }
 /* The organizer's device has answered: note the outcome. */
 function meSettle(){
-  if(!meHere() || !me.req) return;
+  if(!meHere()) return;
+  const g=me.game&&!me.game.no&&state.ciDone&&state.ciDone[me.game.id];
+  if(g){ if(g.r==="ok") me.game=null; else me.game.no=true; meSave(); }   // approved: the set game itself shows from here on
+  if(!me.req) return;
   const d=state.ciDone && state.ciDone[me.req.id]; if(!d) return;
   if(d.r==="ok"){ if(d.pid) me.pid=d.pid; meUi.err=""; }
   else{ meUi.err="Your name is no longer on the list. Look for it again, or tap I'm not on the list."; if(me.req.type==="in"||me.req.type==="new") me.pid=""; }
@@ -5059,7 +5092,7 @@ async function meSend(type, o){
   const token=keep?me.token:meToken(), pid=type==="new"?"":(o.pid||me.pid), code=meUi.code||(me&&me.code)||"";
   try{
     const j=await api("ciSend",{token,type,player:pid,name:o.name||"",level:o.level||"",code});
-    if(j.ok) { me={sid:String(j.sid),pid,token,code,req:{id:j.id,type,at:Date.now(),name:o.name||nm(pid)}}; meSave(); meUi.pid=""; meUi.isNew=false; }
+    if(j.ok) { me={sid:String(j.sid),pid,token,code,req:{id:j.id,type,at:Date.now(),name:o.name||nm(pid)}, game:keep&&me.game||null}; meSave(); meUi.pid=""; meUi.isNew=false; }
     else{
       meUi.err=j.error||"That did not work. Please try again.";
       if(j.reason==="code"){ meUi.code=""; if(me) me.code=""; }
@@ -5076,10 +5109,39 @@ function meWhich(){
   meSettle();
   if(meHere()){
     if(me.req && (me.req.type==="new" || (me.req.type==="in" && !(P(me.pid)&&P(me.pid).in)))) return "pending";
-    if(me.pid && P(me.pid)) return "status";
+    if(me.pid && P(me.pid)) return meUi.pick && meCanAsk() ? "game" : "status";
   }
   if(!meUi.code) return "code";
   return meUi.isNew ? "new" : meUi.pid&&P(meUi.pid) ? "level" : "names";
+}
+/* Setting up a game from the phone: pick three others, then the organizer approves or declines it. */
+function meSetGame(){ return setupGames().find(g=>g.ids.includes(me.pid)); }
+function meCanAsk(){ return !me.game && !me.req && !meSetGame() && setupEligible().some(p=>p.id===me.pid); }
+function meGameHtml(){
+  const q=meUi.gq.trim().toLowerCase(), all=setupEligible().filter(p=>p.id!==me.pid), set=new Set(setupGames().flatMap(g=>g.ids));
+  meUi.pick=meUi.pick.filter(id=>all.some(p=>p.id===id)&&!set.has(id));
+  const list=all.filter(p=>p.name.toLowerCase().includes(q)), full=meUi.pick.length>=3;
+  return '<p class="me-tag">'+(meUi.pick.length?esc(meUi.pick.map(nm).join(", "))+' · ':'')+meUi.pick.length+' of 3 picked</p><div class="me-list">'
+    +(list.map(p=>{ const on=meUi.pick.includes(p.id), busy=set.has(p.id);
+      return '<button type="button" class="me-name'+(on?' on':'')+'" aria-pressed="'+on+'" data-me="gp:'+esc(p.id)+'"'+(busy||(full&&!on)?' disabled':'')+'><span>'+(on?'✓ ':'')+esc(p.name)+'</span><i>'+[showCats()?lvlName(p.level):"",busy?"in a set game":onCourt(p.id)?"playing now":""].filter(Boolean).join(" · ")+'</i></button>'; }).join("")||'<p class="me-dim">Nobody else to pick.</p>')
+    +'</div><button type="button" class="me-go" data-me="gsend"'+(full&&!meUi.busy?'':' disabled')+'>'+(meUi.busy?"Sending…":"Ask the organizer")+'</button>';
+}
+async function meGame(type, others){
+  if(meUi.busy) return; meUi.busy=true; meUi.err=""; meUi.screen=""; renderMe();
+  try{
+    const j=await api("ciSend",{token:me.token,type,player:me.pid,with:(others||[]).join(","),code:me.code||""});
+    if(j.ok){ me.game=type==="game"?{id:j.id,with:others}:null; meUi.pick=null; meSave(); }
+    else meUi.err=j.error||"That did not work. Please try again.";
+  }catch(e){ meUi.err="No connection. Check your internet and try again."; }
+  meUi.busy=false; meUi.screen=""; renderMe(); pollLive(); schedulePoll();
+}
+function meGameCard(){
+  const g=me.game, names=ids=>esc(ids.map(id=>P(id)?nm(id):"a removed player").join(", "));
+  const btn=(a,t)=>'<button type="button" class="me-go alt" data-me="'+a+'"'+(meUi.busy?' disabled':'')+'>'+t+'</button>';
+  if(g&&g.no) return '<div class="me-card"><b>Your game was not approved</b><p>The organizer declined the game with '+names(g.with)+'. You keep your place in the queue.</p>'+btn("gok","OK")+'</div>';
+  if(g) return '<div class="me-card"><b>Waiting for the organizer</b><p>You asked for a game with '+names(g.with)+'. You keep your place in the queue meanwhile.</p>'+btn("goff","Cancel request")+'</div>';
+  const s=meSetGame(); if(!s) return "";
+  return '<div class="me-card"><b>🎯 Your game is set</b><p>You play with '+names(s.ids.filter(id=>id!==me.pid))+'.'+(s.playing.length?' It starts after '+names(s.playing)+' finish'+(s.playing.length>1?'':'es')+' playing.':'')+'</p></div>';
 }
 function meLevels(){ return '<div class="me-lv">'+LVLS.map(l=>'<button type="button" class="'+(meUi.level===l?"on":"")+'" data-me="lv:'+l+'">'+lvlName(l)+'</button>').join("")+'</div>'; }
 function meNames(){
@@ -5093,6 +5155,8 @@ function renderMe(){
   const el=$("meView"), w=meWhich(), err=meUi.err?'<p class="me-err" role="alert">'+esc(meUi.err)+'</p>':'';
   if(w===meUi.screen && (w==="code"||w==="new"||w==="level")) return;    // nothing here follows the night: leave what is being typed
   if(w==="names" && meUi.screen==="names"){ $("meList").innerHTML=meNames(); return; }
+  if(w==="game" && meUi.screen==="game"){ const l=$("meGame").querySelector(".me-list").scrollTop; $("meGame").innerHTML=meGameHtml(); $("meGame").querySelector(".me-list").scrollTop=l; return; }
+  if(w!=="game") meUi.pick=null;
   const fresh_=w!==meUi.screen, top=el.scrollTop; meUi.screen=w;
   const go=(a,t,cls)=>'<button type="button" class="me-go '+(cls||"")+'" data-me="'+a+'"'+(meUi.busy?" disabled":"")+'>'+t+'</button>';
   let h="";
@@ -5108,6 +5172,7 @@ function renderMe(){
   }
   else if(w==="new") h='<div class="me-card"><h2>Not on the list</h2><p>Type your name and pick your category.</p>'+err+'<input id="meNew" class="me-in" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="name" value="'+esc(meUi.name)+'">'+meLevels()+go("sendnew",meUi.busy?"Checking in…":"Check in")+go("backnames","Back to the list","alt")+'</div>';
   else if(w==="pending") h='<div class="me-card"><h2>Checking you in…</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue in a few seconds. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
+  else if(w==="game") h='<div class="me-card"><h2>Set up a game</h2><p>Pick 3 players. The organizer has to approve it first.</p>'+err+'<input id="meGQ" class="me-in" placeholder="Search players" aria-label="Search players" autocomplete="off" value="'+esc(meUi.gq)+'"><div id="meGame" class="me-game">'+meGameHtml()+'</div>'+go("gback","Back","alt")+'</div>';
   else h=err+meStatus(go);
   el.innerHTML='<div class="me-top"><img src="mark.svg" alt=""><b>Rolling Peak</b><button type="button" class="btn-ghost btn-sm" data-me="exit">Club home</button></div><div class="me-body">'+h+'</div>';
   if(fresh_){ el.scrollTop=0; const f=$("meCode"); if(f) f.focus(); } else el.scrollTop=top;
@@ -5146,10 +5211,10 @@ function meStatus(go){
   const pos=state.queue.indexOf(id);
   const stats='<div class="me-stats"><div><b>'+(pos>=0?(pos+1)+' of '+state.queue.length:"—")+'</b><span>In line</span></div><div><b'+(pos>=0?' data-wait="'+waitSince(id)+'"':'')+'>'+(pos>=0?fmtWait(Date.now()-waitSince(id)):"—")+'</b><span>Waited</span></div><div><b>'+p.wins+'–'+p.losses+'</b><span>Won–lost</span></div></div>';
   const acts=sent?'<p class="me-dim">One moment…</p><p class="me-dim" id="meSlow"></p>'
-    : p.in ? '<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out for the night","alt")+'</div>'
+    : p.in ? (meCanAsk()?go("gopen","🎯 Set up a game"):"")+'<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out for the night","alt")+'</div>'
     : p.benched ? go("back","I'm back")+go("out","Check out for the night","alt") : go("again","Check in again");
   return '<div class="me-card me-now '+cls+'"><p class="me-who">'+esc(p.name)+(p.level?' · '+lvlName(p.level):'')+'</p><h2>'+esc(big)+'</h2>'+(sub?'<p>'+sub+'</p>':'')+more+'</div>'
-    +stats+acts+liveQueueBlock()+'<button type="button" class="me-link" data-me="notme">Not '+esc(p.name)+'?</button>';
+    +meGameCard()+stats+acts+liveQueueBlock()+'<button type="button" class="me-link" data-me="notme">Not '+esc(p.name)+'?</button>';
 }
 /* Once a second: say so when the organizer's device is slow to answer, and buzz when this player's court comes up. */
 function meTick(){
@@ -5177,6 +5242,12 @@ async function meAct(a){
     if((k==="sendnew"&&!meUi.name)||!meUi.level){ meUi.err=k==="sendnew"&&!meUi.name?"Type your name.":"Pick a category."; meUi.screen=""; renderMe(); return; }
     k==="in" ? meSend("in",{pid:meUi.pid,level:meUi.level}) : meSend("new",{name:meUi.name,level:meUi.level});
   }
+  else if(k==="gopen"){ meUi.pick=[]; meUi.gq=""; meUi.err=""; renderMe(); }
+  else if(k==="gback"){ meUi.pick=null; meUi.err=""; renderMe(); }
+  else if(k==="gp"){ if(!meUi.pick) return; meUi.pick=meUi.pick.includes(v)?meUi.pick.filter(x=>x!==v):meUi.pick.length<3?meUi.pick.concat(v):meUi.pick; renderMe(); }
+  else if(k==="gsend"){ if(meUi.pick&&meUi.pick.length===3) meGame("game",meUi.pick.slice()); }
+  else if(k==="goff") meGame("nogame");
+  else if(k==="gok"){ me.game=null; meSave(); meUi.screen=""; renderMe(); }
   else if(k==="link") meSend("in",{pid:meUi.pid,level:P(meUi.pid).level});
   else if(k==="again") meSend("in",{pid:me.pid,level:P(me.pid).level});
   else if(k==="back") meSend("back");
@@ -5196,7 +5267,7 @@ async function meAct(a){
   }
 }
 $("meView").addEventListener("click",e=>{ const b=e.target.closest("[data-me]"); if(b){ e.stopPropagation(); meAct(b.dataset.me); } });
-$("meView").addEventListener("input",e=>{ if(e.target.id==="meQ"){ meUi.q=e.target.value; $("meList").innerHTML=meNames(); } else if(e.target.id==="meNew") meUi.name=e.target.value; });
+$("meView").addEventListener("input",e=>{ if(e.target.id==="meQ"){ meUi.q=e.target.value; $("meList").innerHTML=meNames(); } else if(e.target.id==="meGQ"){ meUi.gq=e.target.value; renderMe(); } else if(e.target.id==="meNew") meUi.name=e.target.value; });
 $("meView").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.id==="meCode") meAct("code"); });
 $("landingCheckin").addEventListener("click",()=>enterMe());
 function selfHash(){ const m=/^#checkin(?:=(\d{4}|[a-f0-9]{12}))?$/.exec(location.hash); if(m) enterMe(m[1]); }

@@ -135,10 +135,12 @@ function ciPrune(st) {
 function ciSend(body, ip) {
   if (!/^[a-f0-9]{32}$/.test(body.token || '')) return { ok: false, error: 'Bad token' };
   const tok = sha(body.token), type = body.type, pid = cleanId(body.player), level = body.level || '';
-  if (!['in', 'new', 'bench', 'back', 'out'].includes(type)) return { ok: false, error: 'Bad request type' };
+  if (!['in', 'new', 'bench', 'back', 'out', 'game', 'nogame'].includes(type)) return { ok: false, error: 'Bad request type' };
   if ((type === 'in' || type === 'new') && !CI_LEVELS.includes(level)) return { ok: false, error: 'Pick a category' };
   const name = type === 'new' ? String(body.name || '').replace(/[\s\p{C}<>]+/gu, ' ').trim() : '';
   if (type === 'new' && (!name || [...name].length > 40)) return { ok: false, error: 'Type your name (up to 40 characters)' };
+  const others = type === 'game' ? [...new Set(String(body.with || '').split(',').map(cleanId).filter(Boolean))] : [];
+  if (type === 'game' && (others.length !== 3 || others.includes(pid))) return { ok: false, error: 'Pick 3 other players' };
   const st = ciLiveSession(); if (!st) return ciNo('closed', 'No open play is running right now.');
   const b = ciLoad(String(st.session.id)), mine = !!pid && b.phones[pid] === tok;
   if (!mine) { const no = ciCheckCode(b, body.code || '', ip); if (no) return no; }
@@ -148,12 +150,14 @@ function ciSend(body, ip) {
     if (!pid || !st.players[pid]) return ciNo('gone', 'That player is not on the list any more.');
     if (b.phones[pid] && !mine) return ciNo('taken', 'Another phone already checked in with this name. Ask the organizer to reset it.');
     if (!mine && type !== 'in') return ciNo('gone', 'This phone is no longer linked to that player.');
+    if (others.some(w => !st.players[w])) return ciNo('with', 'One of those players is not on the list any more. Pick again.');
     b.phones[pid] = tok;
   }
-  b.items = b.items.filter(i => !(i.tok === tok && i.type === type));
+  b.items = b.items.filter(i => !(i.tok === tok && i.type === (type === 'nogame' ? 'game' : type)));
+  if (type === 'nogame') { ciSave(b); return { ok: true, id: '', sid: b.sid }; }
   if (b.items.length >= 200) return ciNo('full', 'Too many requests are waiting. Ask the organizer to check you in.');
   const id = 'r' + crypto.randomBytes(6).toString('hex');
-  b.items.push({ id, type, pid: type === 'new' ? '' : pid, name, level, at: Date.now(), tok });
+  b.items.push({ id, type, pid: type === 'new' ? '' : pid, name, level, at: Date.now(), tok, ...(others.length ? { with: others } : {}) });
   ciSave(b);
   return { ok: true, id, sid: b.sid };
 }

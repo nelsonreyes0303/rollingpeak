@@ -25,7 +25,8 @@
  * POST ?action=auditGet     key, id          -> { ok, entries:[...] } that open play's log from every admin device, oldest first
  * POST ?action=ciCode       code             -> { ok } is this tonight's check-in code, or the key in the printed QR?
  * POST ?action=ciSend       token, type, ... -> { ok, id } a player's phone asks for something: in (check in), new (not on the
- *                                               roster), bench, back, out. It waits in data/.checkin until an admin device does it
+ *                                               roster), bench, back, out, game (set one up with the three in 'with'; the organizer decides), nogame (take that
+ *                                               back). It waits in data/.checkin until an admin device does it
  * POST ?action=ciLeave      token, player    -> { ok } this phone no longer follows that player
  * POST ?action=ciInbox      key, dev         -> { ok, sid, code, big, items, phones, lead } what the phones asked for, for an admin device
  * POST ?action=ciSet        key, op, value   -> op key (replace the printed QR), code (new code for tonight), big (none|auto|on|off: the QR on the TV), reset (free a
@@ -552,7 +553,7 @@ switch ($action) {
   case 'ciSend':
     requirePost();
     $tok = ciToken();
-    $type = (string)($_POST['type'] ?? ''); if (!in_array($type, ['in', 'new', 'bench', 'back', 'out'], true)) fail('Bad request type');
+    $type = (string)($_POST['type'] ?? ''); if (!in_array($type, ['in', 'new', 'bench', 'back', 'out', 'game', 'nogame'], true)) fail('Bad request type');
     $code = (string)($_POST['code'] ?? ''); $pid = cleanId((string)($_POST['player'] ?? '')); $level = (string)($_POST['level'] ?? '');
     if (($type === 'in' || $type === 'new') && !in_array($level, CI_LEVELS, true)) fail('Pick a category');
     $name = '';
@@ -560,7 +561,9 @@ switch ($action) {
       $name = trim((string)preg_replace('/[\s\p{C}<>]+/u', ' ', (string)($_POST['name'] ?? '')));
       if ($name === '' || mb_strlen($name) > 40) fail('Type your name (up to 40 characters)');
     }
-    $res = withLock(function () use ($tok, $type, $code, $pid, $level, $name) {
+    $with = $type === 'game' ? array_values(array_unique(array_filter(array_map('cleanId', explode(',', (string)($_POST['with'] ?? '')))))) : [];   // a game to set up: the other three
+    if ($type === 'game' && (count($with) !== 3 || in_array($pid, $with, true))) fail('Pick 3 other players');
+    $res = withLock(function () use ($tok, $type, $code, $pid, $level, $name, $with) {
       $st = ciLiveSession(); if (!$st) return ciNo('closed', 'No open play is running right now.');
       $b = ciLoad((string)$st->session->id);
       $mine = $pid !== '' && ($b['phones'][$pid] ?? '') === $tok;
@@ -571,12 +574,14 @@ switch ($action) {
         if ($pid === '' || !isset($st->players->{$pid})) return ciNo('gone', 'That player is not on the list any more.');
         if (isset($b['phones'][$pid]) && !$mine) return ciNo('taken', 'Another phone already checked in with this name. Ask the organizer to reset it.');
         if (!$mine && $type !== 'in') return ciNo('gone', 'This phone is no longer linked to that player.');
+        foreach ($with as $w) if (!isset($st->players->{$w})) return ciNo('with', 'One of those players is not on the list any more. Pick again.');
         $b['phones'][$pid] = $tok;
       }
-      $b['items'] = array_values(array_filter($b['items'], fn($i) => !($i['tok'] === $tok && $i['type'] === $type)));   // asked twice: the last one counts
+      $b['items'] = array_values(array_filter($b['items'], fn($i) => !($i['tok'] === $tok && $i['type'] === ($type === 'nogame' ? 'game' : $type))));   // asked twice: the last one counts
+      if ($type === 'nogame') { ciSave($b); return ['ok' => true, 'id' => '', 'sid' => $b['sid']]; }
       if (count($b['items']) >= CI_MAX_ITEMS) return ciNo('full', 'Too many requests are waiting. Ask the organizer to check you in.');
       $id = 'r' . bin2hex(random_bytes(6));
-      $b['items'][] = ['id' => $id, 'type' => $type, 'pid' => $type === 'new' ? '' : $pid, 'name' => $name, 'level' => $level, 'at' => (int)round(microtime(true) * 1000), 'tok' => $tok];
+      $b['items'][] = ['id' => $id, 'type' => $type, 'pid' => $type === 'new' ? '' : $pid, 'name' => $name, 'level' => $level, 'at' => (int)round(microtime(true) * 1000), 'tok' => $tok] + ($with ? ['with' => $with] : []);
       ciSave($b);
       return ['ok' => true, 'id' => $id, 'sid' => $b['sid']];
     });
