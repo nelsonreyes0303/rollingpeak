@@ -920,6 +920,14 @@ window.addEventListener("error",function(e){
   .tv-cc{margin:4vh 0;padding:2.4vh 1.8vw;border-radius:1.8vh;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:.8vh;font-size:2.2vh;color:var(--muted)}
   .tv-cc b{color:var(--fg);overflow-wrap:anywhere} .tv-cc strong{font-size:8vh;line-height:1;letter-spacing:.14em;color:var(--fg);font-variant-numeric:tabular-nums} .tv-ct .tv-cn b{color:var(--fg);font-size:3.4vh}
 
+  .nextstrip[hidden]{display:none}
+  .nextstrip{display:flex;flex-wrap:wrap;gap:0 22px;border:1px solid var(--accent);border-radius:12px;background:var(--panel);padding:3px 14px;margin-bottom:8px;font-size:.86rem}
+  .nx{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;flex:1 1 440px;min-width:0;padding:5px 0;line-height:1.35}
+  .nx-t{flex:none;font-size:.66rem;letter-spacing:.5px;text-transform:uppercase;color:var(--accent)} .nx+.nx .nx-t{color:var(--muted)}
+  .nx-p{font-weight:700;overflow-wrap:anywhere} .nx-p i{font-weight:500;font-style:normal;color:var(--muted)}
+  .nx-w{padding:1px 7px;border-radius:7px;font-size:.7rem;font-weight:700;color:var(--win);background:rgba(244,197,66,.12);border:1px solid rgba(244,197,66,.38)}
+  body.light .nx-w{background:#fbeed0;color:#8a5a10;border-color:#e8cf94} .nx-w.set,body.light .nx-w.set{background:transparent;color:var(--accent);border-color:var(--accent)}
+
   /* self check-in on the admin's screen */
   .self-reqs[hidden]{display:none}
   .self-reqs{border:1px solid var(--accent);border-radius:14px;background:var(--panel);padding:8px 12px;margin-bottom:8px}
@@ -944,12 +952,64 @@ window.addEventListener("error",function(e){
   .me-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto} .me-name{display:flex;align-items:center;gap:8px;text-align:left;padding:13px 14px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:1rem;flex:none} .me-name span{flex:1;min-width:0;overflow-wrap:anywhere} .me-name i{font-style:normal;font-weight:600;font-size:.74rem;color:var(--muted)}
   .me-name.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)} .me-name:disabled{opacity:.5} .me-game{display:flex;flex-direction:column;gap:12px}
   .me-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px} .me-lv button{padding:13px 8px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-size:.95rem} .me-lv button.on{border-color:var(--accent);background:var(--accent);color:var(--ink)}
-  .me-who{color:var(--muted);font-weight:600;font-size:.9rem} .me-now.hot{border:2px solid var(--int);background:var(--int-soft)} .me-now.next{border:2px solid var(--accent)}
   .me-tag{font-weight:700;font-size:.84rem;color:var(--muted)}
-  .me-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px} .me-vs div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);min-width:0} .me-vs span,.me-stats span{display:block;font-size:.72rem;color:var(--muted);font-weight:600} .me-vs b{line-height:1.35;overflow-wrap:anywhere}
-  .me-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center} .me-stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 6px} .me-stats b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+  .me-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)} .me-tabs button{flex:1;min-width:0;padding:11px 6px;background:transparent;color:var(--muted);font-size:.92rem;border-radius:10px} .me-tabs button.on{background:var(--accent);color:var(--ink)}
+  .me-lb td,.me-lb th{padding:10px 6px} .me-lb td.rank{width:34px} .me-lb td.lname{overflow-wrap:anywhere} .me-lb i{font-style:normal;font-size:.7rem;color:var(--accent)} .me-lb th:nth-child(3){text-align:right} .me-lb tr.me-row td{border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)!important}
   .me-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .me-link{background:none;color:var(--muted);text-decoration:underline;font-weight:500;padding:8px}
   .me .lv-block .rsearch,.me .lv-block .lv-you{display:none}
+
+  /* ---- the player's own page, once checked in ----
+     Built from the game itself: a paddle rack while waiting, the court seen from above once there is a match. */
+  .me{--ball:#dcef4a;--ball-ink:#2a3010;--cream:#fbf7ef}
+  .me-body.st{padding-bottom:112px} #meErr:empty{display:none}
+  .mh{position:relative;overflow:hidden;border-radius:26px;padding:20px 18px 16px;color:var(--cream);background:#39452c;display:flex;flex-direction:column;gap:14px;transition:background-color .6s}
+  .mh[data-s=next]{background:#24584a} .mh[data-s=ready],.mh[data-s=live]{background:#1f6b52} .mh[data-s=bench]{background:#6b4f39} .mh[data-s=out]{background:#2a2d20}
+  .mh[data-s=ready]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ball);animation:mhCall 1.5s ease-in-out infinite}
+  .mh-who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.88rem;opacity:.92} .mh-who span{min-width:0;overflow-wrap:anywhere}
+  .mh-live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--ball);white-space:nowrap} .mh-live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ball);animation:mhBlink 1.2s infinite}
+  .me .mh h2{font-size:clamp(2rem,9.4vw,2.7rem);line-height:1.02;letter-spacing:-.01em} .mh p{font-size:1rem;opacity:.92} .mh p b{color:var(--ball);font-variant-numeric:tabular-nums}
+  .mh-txt{display:flex;flex-direction:column;gap:8px}
+  .mh.in .mh-txt>*{animation:mhUp .5s cubic-bezier(.2,.8,.2,1) both} .mh.in .mh-txt>:nth-child(2){animation-delay:.06s} .mh.in .mh-txt>:nth-child(3){animation-delay:.12s} .mh.in .mh-art{animation:mhUp .6s .16s cubic-bezier(.2,.8,.2,1) both}
+  .mh-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(251,247,239,.2);padding-top:12px;text-align:center} .mh-stats div+div{border-left:1px solid rgba(251,247,239,.2)}
+  .mh-stats b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums} .mh-stats b.long{color:var(--ball)} .mh-stats span{font-size:.76rem;opacity:.8}
+  /* the rack */
+  .rack{position:relative;padding-top:12px} .rack-row{display:grid;grid-template-columns:repeat(7,1fr)} .rack-row.step{animation:rackStep .7s cubic-bezier(.3,1.3,.5,1) both}
+  .pd1{position:relative;display:flex;justify-content:center;color:#8a9a72} .pd1 svg{width:84%;max-width:46px;height:auto;display:block} .pd1 em{position:absolute;top:21%;font-style:normal;font-weight:700;font-size:.95rem;color:#2c3622}
+  .pd1.no{opacity:.22} .pd1.no em{display:none}
+  .pd1.you{color:var(--ball);z-index:1;transform:translateY(-10px)} .pd1.you em{color:var(--ball-ink);font-size:.8rem} .pd1.you svg{animation:padBob 2.6s ease-in-out infinite;transform-origin:50% 90%}
+  .rack-bar{height:12px;margin-top:-20px;position:relative;z-index:2;border-radius:6px;background:#a07451;box-shadow:0 3px 0 #7c583b} .rack-cap{display:flex;justify-content:space-between;margin-top:24px;font-size:.78rem;opacity:.85}
+  /* the court */
+  .mh-art{container-type:inline-size} .mc{position:relative;height:max(160px,47.7cqw);border-radius:8px} .mc>svg{position:absolute;inset:0;width:100%;height:100%}
+  .mc-p{position:absolute;width:32%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-weight:700;font-size:.8rem;line-height:1.1}
+  .mc-p i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.86rem;background:var(--cream);color:#24584a} .mc-p.b i{background:#e3a67b;color:#3a2413} .mc-p.you i{background:var(--ball);color:var(--ball-ink)}
+  .mc-p span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .mh.in .mc-p i{animation:mcPop .5s cubic-bezier(.3,1.6,.5,1) both} .mh.in .mc-p:nth-of-type(2) i{animation-delay:.1s} .mh.in .mc-p:nth-of-type(3) i{animation-delay:.2s} .mh.in .mc-p:nth-of-type(4) i{animation-delay:.3s}
+  .mc.maybe .mc-p:not(.you){opacity:.72} .mc.maybe .mc-p:not(.you) i{background:transparent;border:2px dashed currentColor;color:inherit}
+  .mc-ball{position:absolute;left:0;top:0;width:13px;height:13px;margin:-6px;animation:rally 4.4s linear infinite} .mc-ball::before{content:"";display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7d8a1f 0 1px,transparent 1.6px),radial-gradient(circle at 65% 60%,#7d8a1f 0 1px,transparent 1.6px),var(--ball);animation:lob 1.1s ease-in-out infinite}
+  .me .mc-tag{font-size:.84rem;font-weight:600;opacity:.9;text-align:center;margin-top:10px}
+  /* break, and gone for the night */
+  .mug{position:relative;width:96px;height:92px;margin:4px auto 0} .mug svg{position:absolute;bottom:0;left:0;width:100%} .mug u{position:absolute;bottom:62px;width:7px;height:26px;border-radius:9px;background:var(--cream);opacity:0;animation:steam 2.8s ease-in-out infinite} .mug u:nth-child(1){left:24px} .mug u:nth-child(2){left:40px;animation-delay:.7s} .mug u:nth-child(3){left:56px;animation-delay:1.4s}
+  .bye-pad{position:relative;width:120px;height:116px;margin:4px auto 0;color:#e3a67b} .bye-pad svg{position:absolute;left:18px;bottom:0;width:62px;transform-origin:50% 95%;transform:rotate(-12deg);animation:lean 3.6s ease-in-out infinite} .bye-pad u{position:absolute;right:8px;bottom:2px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7d8a1f 0 2px,transparent 2.6px),radial-gradient(circle at 66% 42%,#7d8a1f 0 2px,transparent 2.6px),radial-gradient(circle at 48% 70%,#7d8a1f 0 2px,transparent 2.6px),var(--ball)}
+  /* your night, navigation, the small status on the other tabs */
+  .mn{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center} .mn-pl{font-family:"Fraunces",Georgia,serif;font-size:2.5rem;line-height:1;font-weight:600;grid-row:span 2} .mn small{color:var(--muted);font-size:.84rem;line-height:1.35} .mn-f{display:flex;gap:5px;flex-wrap:wrap}
+  .mn-f i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.76rem;background:var(--panel-2);color:var(--muted);border:1px solid var(--line)} .mn-f i.w{background:var(--int);border-color:var(--int);color:var(--panel)}
+  .me-mini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 16px;border-radius:16px;background:#39452c;color:#fbf7ef;font-size:.95rem} .me-mini::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--ball)} .me-mini[data-s=ready],.me-mini[data-s=live]{background:#1f6b52} .me-mini span{margin-left:auto;font-weight:500;opacity:.85;font-size:.84rem} .me-mini[hidden]{display:none}
+  .me-nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)} .me-nav button{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;background:transparent;color:var(--muted);font-size:.76rem;font-weight:600} .me-nav svg{width:46px;height:28px;padding:3px 11px;border-radius:14px;transition:background-color .25s,color .25s} .me-nav .on{color:var(--txt)} .me-nav .on svg{background:var(--ball);color:var(--ball-ink)}
+  #meMain{display:flex;flex-direction:column;gap:14px} #meMain.in>*,.me-body.in>.me-card{animation:mhUp .4s cubic-bezier(.2,.8,.2,1) both} #meMain.in>:nth-child(2){animation-delay:.06s} #meMain.in>:nth-child(3){animation-delay:.12s}
+  .me .lv-n.mine{color:var(--accent);font-weight:800} .me .lvq.mine{outline:2px solid var(--accent);outline-offset:-1px;border-radius:9px}
+  .me-ball{width:26px;height:26px;border-radius:50%;margin:34px auto 0;background:radial-gradient(circle at 35% 35%,#7d8a1f 0 2px,transparent 2.6px),radial-gradient(circle at 66% 42%,#7d8a1f 0 2px,transparent 2.6px),radial-gradient(circle at 48% 70%,#7d8a1f 0 2px,transparent 2.6px),var(--ball);animation:meBounce .55s cubic-bezier(.3,0,.7,1) infinite alternate}
+  /* the big moments */
+  .mm{position:fixed;inset:0;z-index:260;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#fbf7ef;background:#1f6b52;animation:mmIn .45s cubic-bezier(.2,.9,.2,1) both;--ball:#dcef4a} .mm.lose{background:#39452c} .mm.bye{opacity:0;transition:opacity .3s}
+  .mm>*{position:relative} .mm p{margin:0;font-size:1.15rem;line-height:1.45;overflow-wrap:anywhere;animation:mhUp .5s .3s both} .mm h2{margin:0;font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:clamp(3.2rem,17vw,6rem);line-height:.98;animation:mmHit .55s .1s cubic-bezier(.2,1.5,.4,1) both;overflow-wrap:anywhere} .mm strong{font-size:2.6rem;color:var(--ball);font-variant-numeric:tabular-nums;animation:mhUp .5s .22s both} .mm small{margin-top:20px;opacity:.75;font-size:.88rem}
+  .mm-b{position:absolute!important;left:50%;top:46%;width:var(--z);height:var(--z);border-radius:50%;background:var(--c);opacity:0;animation:mmFly 1.7s var(--w) cubic-bezier(.15,.7,.4,1) both}
+  @keyframes mhUp{from{opacity:0;transform:translateY(16px)}} @keyframes mhBlink{50%{opacity:.25}} @keyframes mhCall{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 11px rgba(220,239,74,.35)}}
+  @keyframes padBob{50%{transform:translateY(-5px) rotate(4deg)}} @keyframes rackStep{from{transform:translateX(calc(var(--d)*14.285%))}}
+  @keyframes mcPop{from{transform:scale(0)}} @keyframes lob{50%{transform:translateY(-9px) scale(1.5)}}
+  @keyframes rally{0%,100%{transform:translate(24cqw,14cqw)}25%{transform:translate(76cqw,33cqw)}50%{transform:translate(24cqw,35cqw)}75%{transform:translate(76cqw,13cqw)}}
+  @keyframes steam{0%{opacity:0;transform:translateY(10px)}40%{opacity:.55}100%{opacity:0;transform:translateY(-18px) translateX(5px)}} @keyframes lean{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-7deg)}}
+  @keyframes meBounce{from{transform:translateY(0) scale(1.12,.88)}20%{transform:translateY(-6px)}to{transform:translateY(-34px)}}
+  @keyframes mmIn{from{clip-path:circle(0 at 50% 46%)}to{clip-path:circle(150% at 50% 46%)}} @keyframes mmHit{from{opacity:0;transform:scale(1.7)}} @keyframes mmFly{0%{opacity:1;transform:translate(-50%,-50%)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+  @media (prefers-reduced-motion:reduce){ .me *,.me .mh,.mm,.mm *{animation:none!important;transition:none!important} .mc-ball,.mm-b{display:none} }
 
   /* ---- match intro: "A & B vs C & D", with Korean food fighters ---- */
   .vs-ov{position:fixed;inset:0;z-index:450;overflow:hidden;background:#0b0a0a;color:#fff;font-family:"DM Sans","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui,sans-serif;opacity:0;pointer-events:none}
@@ -1045,7 +1105,8 @@ window.addEventListener("error",function(e){
 
   <!-- TOP: courts -->
   <div class="main-top">
-    <div class="self-reqs admin-only" id="selfReqs" hidden></div>   <!-- what players did on their phones that the organizer should know -->
+    <div class="nextstrip admin-only" id="nextStrip" hidden></div>   <!-- who plays next, without scrolling to the queue -->
+    <div class="self-reqs admin-only" id="selfReqs" hidden></div>   <!-- games players ask for, until approved or declined -->
     <div class="courts" id="courts"></div>
   </div>
 
@@ -1371,7 +1432,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-31c";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2026-12-31e";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -1952,24 +2013,40 @@ function trioGames(ids){
     if(inG.length===3) out.push({n:i+1, ids:inG, last:inG.every(id=>lastG[id]===i)}); });
   return out;
 }
+function chosenGrp(grp){ const gid=P(grp[0])&&P(grp[0]).grp; return gid && grp.every(id=>P(id)&&P(id).grp===gid) ? gid : null; }
 function repeatNote(grp){
-  const gid=P(grp[0])&&P(grp[0]).grp;
-  if(gid && grp.every(id=>P(id)&&P(id).grp===gid)) return "";      // they chose to play again
-  const tip=' title="Drag a player in or out to change the mix."';
+  if(chosenGrp(grp)) return "";                                    // they chose to play again
+  const t=repeatText(grp); return t ? '<div class="qrepeat" title="Drag a player in or out to change the mix.">\u26a0 '+esc(t)+'</div>' : "";
+}
+function repeatText(grp, short){
   const hits=repeatGames(grp);
   if(hits.length){
     const shown=hits.slice(-3).join(", #");
-    const label=hits.length===1 ? "Same four as game #"+hits[0]
+    return hits.length===1 ? "Same four as game #"+hits[0]
       : "These four already played "+hits.length+"\u00d7 (game"+(hits.length>1?"s":"")+" #"+shown+")";
-    return '<div class="qrepeat"'+tip+'>\u26a0 '+esc(label)+'</div>';
   }
   // three of the four have shared a court tonight: the game they just came off counts most, else the latest
   const trios=trioGames(grp); if(!trios.length) return "";
   const t=trios.find(x=>x.last) || trios[trios.length-1];
   const names=t.ids.map(nm), who=names.slice(0,-1).join(", ")+" and "+names[names.length-1];
-  const label=(t.last ? who+" just played together (game #"+t.n+")" : who+" were on court together in game #"+t.n)
-    +(trios.length>1 ? " \u00b7 three of these four have shared a court "+trios.length+"\u00d7 tonight" : "");
-  return '<div class="qrepeat"'+tip+'>\u26a0 '+esc(label)+'</div>';
+  return (t.last ? who+" just played together (game #"+t.n+")" : who+" were on court together in game #"+t.n)
+    +(trios.length>1&&!short ? " \u00b7 three of these four have shared a court "+trios.length+"\u00d7 tonight" : "");
+}
+/* The slim strip above the courts: who plays next, so the queue below need not be scrolled to. It carries the queue's own
+   warnings, and unlike the queue it also says when a game someone set up repeats an earlier one. */
+function renderNext(){
+  const el=$("nextStrip"); if(!el) return;
+  const on=isAdmin()&&state.session&&state.session.active; el.hidden=!on; if(!on) return;
+  const {groups,fresh}=queueGroups();
+  if(!groups.length){ el.innerHTML='<div class="nx"><b class="nx-t">▶ Next up</b><span class="hint">'+(state.queue.length>=4?"No group can be made yet — "+state.queue.length+" waiting":"Waiting for 4 players in the queue")+'</span></div>'; return; }
+  el.innerHTML=groups.slice(0,2).map((g,i)=>{
+    const chosen=chosenGrp(g), set=chosen&&isSetupGrp(chosen), rep=chosen&&!set?"":repeatText(g,true), off=g.filter(id=>fresh.includes(id));
+    const tag=(c,t,full)=>'<span class="nx-w '+c+'" title="'+esc(full||t)+'">'+esc(t)+'</span>';
+    return '<div class="nx"><b class="nx-t">'+(i?"Then":"▶ Next up")+'</b><span class="nx-p">'+esc(nm(g[0]))+' &amp; '+esc(nm(g[1]))+' <i>vs</i> '+esc(nm(g[2]))+' &amp; '+esc(nm(g[3]))+'</span>'
+      +(set?tag("set","🎯 Set-up game"):chosen?tag("set","↻ Playing again"):"")
+      +(rep?tag("","⚠ "+rep,repeatText(g)):"")
+      +(off.length?tag("","⏳ "+off.map(nm).join(", ")+" just came off court"):"")+'</div>';
+  }).join("");
 }
 function coplayCount(){ const m={}; (state.log||[]).forEach(g=>{ const all=[...g.w,...g.l].map(x=>x.id);
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){ const k=[all[i],all[j]].sort().join("|"); m[k]=(m[k]||0)+1; } }); return m; }
@@ -4297,7 +4374,7 @@ function renderBoard(){
 function ord(l){const i=lvlIdx(l);return i<0?9:i;}
 function render(){
   const ob=$("opBtn"); if(ob){ const on=state.session&&state.session.active; ob.textContent=on?"⏹ End open play":"▶ Start open play"; ob.className="btn-sm "+(on?"btn opactive":"btn-accent"); }
-  renderCourts(); renderQueue(); renderRoster(); renderBoard(); renderLiveLog();
+  renderCourts(); renderQueue(); renderNext(); renderRoster(); renderBoard(); renderLiveLog();
   if(tvMode) renderTv();
   renderMe(); selfRenderAdmin();
   if($("ciModal") && !$("ciModal").classList.contains("hidden") && ciSid==="live") renderCiBoard();   // the board follows the night while it is open
@@ -4915,10 +4992,11 @@ function selfApply(i){
   }else if(!P(i.pid)){ selfMark(i.id,"no"); commit(); return; }
   audit("fromPhone", (i.name||nmsafe(i.pid))+": "+({in:"check in",new:"check in, not on the list",bench:"take a break",back:"back from the break",out:"check out"}[i.type])+(i.level?" as "+lvlName(i.level):""));
   selfMark(i.id,"ok",op.pid);
-  selfNote(op); selfPerform(op);
+  const note=selfNote(op); selfPerform(op);
   self_.ops.push(op); if(self_.ops.length>300) self_.ops.shift();
   commit();
   if(pick[0]||pick[1]){ [selSwap,selPair]=pick; render(); }
+  if(note) toast("📱 "+note);
 }
 function selfPerform(op){
   const id=op.pid;
@@ -4933,7 +5011,7 @@ function selfPerform(op){
   else if(op.type==="out"){ if(p.in) checkOut(id); else p.benched=false; }
 }
 /* What the organizer should know but need not act on: a name that was not on the list, a category that is not the usual one,
-   and someone leaving a match other players are counting on. Each stays on screen until dismissed. */
+   and someone leaving a match other players are counting on. Shown for a moment, and listed in the Check-in QR window. */
 function selfNote(op){
   const p=P(op.pid), n=op.type==="new"?op.name:nmsafe(op.pid); let m="";
   if(op.type==="new" && !p) m=n+" joined, not on the list, as "+lvlName(op.level);
@@ -4942,9 +5020,10 @@ function selfNote(op){
     const gi=queueGroups().groups.slice(0,Math.max(1,pinnedGroups())).findIndex(g=>g.includes(op.pid));
     if(gi>=0) m=n+(op.type==="bench"?" is taking a break":" checked out")+" and left "+(gi?"Group "+(gi+1):"Next up");
   }
-  if(!m) return;
+  if(!m) return "";
   (state.ciNotes=state.ciNotes||[]).push({id:"n"+op.t+op.pid, t:op.t, m});
   if(state.ciNotes.length>20) state.ciNotes.shift();
+  return m;
 }
 /* Undo puts back an older copy of the night. What players did on their phones since then was not the action being undone, so it is run again. */
 function selfAfterUndo(since){
@@ -4989,8 +5068,7 @@ function selfGameRow(i){
 function selfRenderAdmin(){
   const btn=$("selfBtn"); if(btn) btn.hidden=!(server.on&&server.live)||self_.off;
   const el=$("selfReqs"); if(!el) return;
-  const games=selfGames(), notes=isAdmin()&&selfOpen()?(state.ciNotes||[]):[];
-  const html=games.map(selfGameRow).join("")+notes.map(n=>'<div class="self-row"><span class="self-n">📱 '+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span><button class="btn-ghost btn-sm" data-selfnote="'+esc(n.id)+'">Dismiss</button></div>').join("");
+  const games=selfGames(), html=games.map(selfGameRow).join("");
   if(html!==self_.reqKey){ self_.reqKey=html; el.hidden=!html; el.innerHTML=html; }
   const fresh_=games.find(i=>!self_.told.has(i.id)); games.forEach(i=>self_.told.add(i.id));   // you may be scrolled down to the queue
   if(fresh_) toast("🎯 "+nmsafe(fresh_.pid)+" wants to set up a game — approve it at the top");
@@ -5001,7 +5079,8 @@ function selfSite(){ return (location.host+location.pathname).replace(/\/(index\
 function selfRenderModal(){
   const b=self_.box, el=$("selfBody"); if(!self_.key){ el.innerHTML='<p>One moment…</p>'; return; }
   const names=b?b.phones.filter(id=>P(id)).sort((x,y)=>nm(x).localeCompare(nm(y))):[];
-  const key=JSON.stringify([self_.key,b&&b.code,b&&b.big,names.map(nm)]); if(el.dataset.key===key) return; el.dataset.key=key;
+  const notes=b&&selfOpen()?(state.ciNotes||[]).slice().reverse():[];
+  const key=JSON.stringify([self_.key,b&&b.code,b&&b.big,names.map(nm),notes.map(n=>n.id)]); if(el.dataset.key===key) return; el.dataset.key=key;
   el.innerHTML='<div class="self-qr"><div class="qrbox">'+qrSvg(selfUrl(self_.key))+'</div><div class="self-side"><b>Print this once</b><span class="hint">The same QR code works every night. It checks players in to the open play that is running, straight into the queue.</span>'
     +'<div class="self-acts"><button class="btn-accent btn-sm" data-selfprint'+(selfLocal()?' disabled':'')+'>🖨 Print</button><button class="btn-ghost btn-sm" data-selfkey>Replace QR</button></div></div></div>'
     +(selfLocal()?'<p class="self-warn">You opened the app on this computer only, so phones cannot reach this address. Open the website itself to print a code that works.</p>':'')
@@ -5009,6 +5088,7 @@ function selfRenderModal(){
     :'<div class="self-sec"><b>Someone cannot scan?</b><span class="hint">They open <b>'+esc(selfSite())+'</b>, tap Check in and type tonight\'s code:</span><div class="self-acts" style="align-items:center"><b class="self-code">'+esc(b.code)+'</b><button class="btn-ghost btn-sm" data-selfnew>New code</button></div></div>'
     +'<div class="self-sec"><b>QR code in the TV window</b><div class="self-seg">'+[["none","Not shown"],["auto","Automatic"],["on","Big"],["off","Small"]].map(([v,t])=>'<button class="btn-sm '+(b.big===v?"btn-accent":"btn-ghost")+'" data-selfbig="'+v+'">'+t+'</button>').join("")+'</div>'
     +'<span class="hint">Automatic: big until the first game starts, then small in the corner.</span></div>'
+    +(notes.length?'<div class="self-sec"><b>What players changed on their phones</b>'+notes.map(n=>'<div class="self-row"><span class="self-n">'+esc(n.m)+' <span class="hint">'+fmtTime(n.t)+'</span></span></div>').join("")+'</div>':'')
     +'<div class="self-sec"><b>Phones checked in: '+names.length+'</b><span class="hint">Reset a player who changed phones, or whose name someone else took.</span>'
     +names.map(id=>'<div class="self-row"><span class="self-n">'+esc(nm(id))+'</span><button class="btn-ghost btn-sm" data-selfreset="'+esc(id)+'">Reset phone</button></div>').join("")+'</div>');
 }
@@ -5018,12 +5098,11 @@ function selfPrint(){
   w.document.close(); w.focus(); setTimeout(()=>w.print(),200);
 }
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("[data-selfgame],[data-selfnogame],[data-selfkey],[data-selfnote],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
+  const t=e.target.closest("[data-selfgame],[data-selfnogame],[data-selfkey],[data-selfbig],[data-selfnew],[data-selfprint],[data-selfreset]"); if(!t || !isAdmin()) return;
   const d=t.dataset;
   if(d.selfkey!==undefined){ if(confirm("Replace the QR code?\n\nEvery printed copy stops working and has to be printed again. Players already checked in stay in.") && await selfSet("key")) toast("New QR code — print it again"); }
   else if(d.selfgame) selfGameAnswer(d.selfgame,true);
   else if(d.selfnogame) selfGameAnswer(d.selfnogame,false);
-  else if(d.selfnote){ state.ciNotes=(state.ciNotes||[]).filter(n=>n.id!==d.selfnote); save(); selfRenderAdmin(); }
   else if(d.selfbig) selfSet("big",d.selfbig);
   else if(d.selfprint!==undefined) selfPrint();
   else if(d.selfnew!==undefined){ if(await selfSet("code")) toast("New code for tonight — the printed QR still works"); }
@@ -5056,7 +5135,7 @@ window.addEventListener("storage",e=>{ if(tvMode && e.key===SELF_TV_KEY) renderT
 
 /* ---- the player's phone ---- */
 let meMode=false, me=null, meWasCourt="";
-const meUi={code:"", screen:"", pid:"", level:"", q:"", err:"", busy:false, isNew:false, name:"", pick:null, gq:""};   // pick: the players chosen while setting up a game
+const meUi={code:"", screen:"", pid:"", level:"", q:"", err:"", busy:false, isNew:false, name:"", pick:null, gq:"", tab:"home", all:false, seen:null, hello:false};   // pick: the players chosen while setting up a game
 try{ me=JSON.parse(localStorage.getItem(SELF_ME_KEY)||"null"); }catch(e){}
 function meSave(){ try{ me?localStorage.setItem(SELF_ME_KEY,JSON.stringify(me)):localStorage.removeItem(SELF_ME_KEY); }catch(e){} }
 function meHere(){ return !!(me && state.session && state.session.active && me.sid===String(state.session.id)); }
@@ -5070,7 +5149,7 @@ function enterMe(code){
   meUi.screen=""; renderMe(); schedulePoll();
 }
 function exitMe(){
-  meMode=false; document.body.classList.remove("me-on"); $("meView").classList.add("hidden"); $("meView").innerHTML=""; meUi.screen="";
+  meMode=false; document.body.classList.remove("me-on"); $("meView").classList.add("hidden"); $("meView").innerHTML=""; meUi.screen=meUi.was=""; document.querySelectorAll(".mm").forEach(x=>x.remove());
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
   schedulePoll();
 }
@@ -5081,7 +5160,7 @@ function meSettle(){
   if(g){ if(g.r==="ok") me.game=null; else me.game.no=true; meSave(); }   // approved: the set game itself shows from here on
   if(!me.req) return;
   const d=state.ciDone && state.ciDone[me.req.id]; if(!d) return;
-  if(d.r==="ok"){ if(d.pid) me.pid=d.pid; meUi.err=""; }
+  if(d.r==="ok"){ if(d.pid) me.pid=d.pid; meUi.err=""; if(me.req.type==="in"||me.req.type==="new"){ meUi.hello=true; meUi.tab="home"; } }
   else{ meUi.err="Your name is no longer on the list. Look for it again, or tap I'm not on the list."; if(me.req.type==="in"||me.req.type==="new") me.pid=""; }
   me.req=null; meSave();
 }
@@ -5153,14 +5232,23 @@ function meNames(){
 function renderMe(){
   if(!meMode) return;
   const el=$("meView"), w=meWhich(), err=meUi.err?'<p class="me-err" role="alert">'+esc(meUi.err)+'</p>':'';
-  if(w===meUi.screen && (w==="code"||w==="new"||w==="level")) return;    // nothing here follows the night: leave what is being typed
+  if(w===meUi.screen && w!=="names" && w!=="game" && w!=="status") return;    // nothing here follows the night: leave what is being typed
   if(w==="names" && meUi.screen==="names"){ $("meList").innerHTML=meNames(); return; }
   if(w==="game" && meUi.screen==="game"){ const l=$("meGame").querySelector(".me-list").scrollTop; $("meGame").innerHTML=meGameHtml(); $("meGame").querySelector(".me-list").scrollTop=l; return; }
   if(w!=="game") meUi.pick=null;
-  const fresh_=w!==meUi.screen, top=el.scrollTop; meUi.screen=w;
+  const fresh_=w!==meUi.screen, top=el.scrollTop, back=meUi.was===w; meUi.screen=meUi.was=w;
   const go=(a,t,cls)=>'<button type="button" class="me-go '+(cls||"")+'" data-me="'+a+'"'+(meUi.busy?" disabled":"")+'>'+t+'</button>';
+  const bar='<div class="me-top"><img src="mark.svg" alt=""><b>Rolling Peak</b><button type="button" class="btn-ghost btn-sm" data-me="exit">Club home</button></div>';
+  if(w==="status"){
+    if(!$("meHero")){
+      el.innerHTML=bar+'<div class="me-body st"><button type="button" class="me-mini" id="meMini" data-me="tab:home"></button><div id="meErr"></div><section class="mh" id="meHero"><div class="mh-txt" id="mhTxt"></div><div class="mh-art" id="mhArt"></div><div class="mh-stats" id="mhStats"></div></section><div id="meMain"></div></div>'
+        +'<nav class="me-nav" id="meNav">'+ME_NAV.map(([k,t,i])=>'<button type="button" data-me="tab:'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+i+'</svg>'+t+'</button>').join("")+'</nav>';
+      el.scrollTop=0;
+    }
+    meStatus(go,err); meTick(); return;
+  }
   let h="";
-  if(w==="loading") h='<div class="me-card"><h2>One moment…</h2></div>';
+  if(w==="loading") h='<div class="me-card"><div class="me-ball"></div><h2>One moment…</h2></div>';
   else if(w==="offline") h='<div class="me-card"><h2>Check-in is not available</h2><p>This page cannot reach the open play. Check your internet, or ask the organizer to check you in.</p>'+go("reload","Try again")+'</div>';
   else if(w==="closed") h='<div class="me-card"><h2>No open play right now</h2><p>Check-in opens when the organizer starts the open play. This page updates by itself.</p></div>';
   else if(w==="code") h='<div class="me-card"><h2>Check in</h2><p>Scan the QR code at the venue, or type tonight\'s code. The organizer has it.</p>'+err+'<input id="meCode" class="me-in code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Tonight\'s code" autocomplete="off">'+go("code","Continue")+'</div>';
@@ -5171,10 +5259,9 @@ function renderMe(){
       : '<p>'+(p.level?'Check your category, then tap Check in.':'Pick your category, then tap Check in.')+'</p>'+meLevels()+go("in",meUi.busy?"Checking in…":"Check in"))+go("backnames","That\'s not me","alt")+'</div>';
   }
   else if(w==="new") h='<div class="me-card"><h2>Not on the list</h2><p>Type your name and pick your category.</p>'+err+'<input id="meNew" class="me-in" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="name" value="'+esc(meUi.name)+'">'+meLevels()+go("sendnew",meUi.busy?"Checking in…":"Check in")+go("backnames","Back to the list","alt")+'</div>';
-  else if(w==="pending") h='<div class="me-card"><h2>Checking you in…</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue in a few seconds. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
+  else if(w==="pending") h='<div class="me-card"><div class="me-ball"></div><h2>Checking you in…</h2><p><b>'+esc(me.req.name)+'</b>, you\'ll be in the queue in a few seconds. Keep this page open.</p><p class="me-dim" id="meSlow"></p>'+go("cancel","Cancel","alt")+'</div>';
   else if(w==="game") h='<div class="me-card"><h2>Set up a game</h2><p>Pick 3 players. The organizer has to approve it first.</p>'+err+'<input id="meGQ" class="me-in" placeholder="Search players" aria-label="Search players" autocomplete="off" value="'+esc(meUi.gq)+'"><div id="meGame" class="me-game">'+meGameHtml()+'</div>'+go("gback","Back","alt")+'</div>';
-  else h=err+meStatus(go);
-  el.innerHTML='<div class="me-top"><img src="mark.svg" alt=""><b>Rolling Peak</b><button type="button" class="btn-ghost btn-sm" data-me="exit">Club home</button></div><div class="me-body">'+h+'</div>';
+  el.innerHTML=bar+'<div class="me-body'+(back?'':' in')+'">'+h+'</div>';
   if(fresh_){ el.scrollTop=0; const f=$("meCode"); if(f) f.focus(); } else el.scrollTop=top;
   meTick();
 }
@@ -5195,33 +5282,104 @@ function selfEta(gi){
   for(let k=0;;k++){ free.sort((a,b)=>a-b); if(k===gi) return free[0]; free[0]+=avg; }
 }
 function selfEtaText(ms){ const m=Math.round(ms/60000); return m<=2?"any minute":"about "+(m<10?m:Math.round(m/5)*5)+" min"; }
-function meStatus(go){
-  const id=me.pid, p=P(id), w=selfWhere(id), sent=me.req, off=!p.in;
-  const vs=ids=>{ if(!ids) return ""; const k=ids.indexOf(id), a=k<2?[ids[0],ids[1]]:[ids[2],ids[3]], b=k<2?[ids[2],ids[3]]:[ids[0],ids[1]];
-    return '<div class="me-vs"><div><span>With</span><b>'+esc(nm(a.find(x=>x!==id)))+'</b></div><div><span>Against</span><b>'+b.map(x=>esc(nm(x))).join("<br>")+'</b></div></div>'; };
-  let cls="", big="", sub="", more="";
-  if(w.k==="court"){ cls="hot"; big="You're on "+cname(w.c); sub=off?"Finish this game, then you are "+(p.benched?"on a break.":"checked out."):w.c.started?'Playing for <b data-timer="'+w.c.started+'">'+fmt(Date.now()-w.c.started)+'</b>':""; more=vs(w.ids); }
-  else if(w.k==="bench"){ big="You're on a break"; sub="Your waiting time is paused. Tap I'm back when you are ready to play."; }
-  else if(w.k==="out"){ big="You're checked out"; sub="Thanks for playing! Changed your mind? You can check in again."; }
-  else if(w.k==="wait"){ big="You're in the queue"; sub="Your match is not set yet. It shows here once there is a group for you."; }
-  else if(w.open){ cls="hot"; big="Get ready: "+cname(w.open); sub="Your game starts there next."; more=vs(w.ids); }
-  else{ const e=selfEta(w.gi); if(w.gi===0) cls="next";
-    big=w.gi===0?"You're next":w.gi===1?"One game before yours":w.gi+" games before yours"; sub="Your turn: <b>"+(e===null?"not sure yet":selfEtaText(e))+"</b> (estimate)";
-    more='<p class="me-tag">'+(w.fixed?"Your match is set":"Likely match — it can still change")+'</p>'+vs(w.ids); }
-  const pos=state.queue.indexOf(id);
-  const stats='<div class="me-stats"><div><b>'+(pos>=0?(pos+1)+' of '+state.queue.length:"—")+'</b><span>In line</span></div><div><b'+(pos>=0?' data-wait="'+waitSince(id)+'"':'')+'>'+(pos>=0?fmtWait(Date.now()-waitSince(id)):"—")+'</b><span>Waited</span></div><div><b>'+p.wins+'–'+p.losses+'</b><span>Won–lost</span></div></div>';
-  const acts=sent?'<p class="me-dim">One moment…</p><p class="me-dim" id="meSlow"></p>'
-    : p.in ? (meCanAsk()?go("gopen","🎯 Set up a game"):"")+'<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out for the night","alt")+'</div>'
-    : p.benched ? go("back","I'm back")+go("out","Check out for the night","alt") : go("again","Check in again");
-  return '<div class="me-card me-now '+cls+'"><p class="me-who">'+esc(p.name)+(p.level?' · '+lvlName(p.level):'')+'</p><h2>'+esc(big)+'</h2>'+(sub?'<p>'+sub+'</p>':'')+more+'</div>'
-    +meGameCard()+stats+acts+liveQueueBlock()+'<button type="button" class="me-link" data-me="notme">Not '+esc(p.name)+'?</button>';
+function meStand(){
+  const list=standings(), rk=placeList(list), mine=nm(me.pid);
+  return '<div class="sess-block"><h3>🏆 Standings tonight</h3>'+(list.length?'<table class="lb me-lb"><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th title="Points for minus points against">+/−</th></tr></thead><tbody>'
+    +list.map((p,i)=>'<tr class="'+podiumClass(rk[i],p)+(p.name===mine?' me-row':'')+'"><td class="rank">'+medalOf(rk[i],p)+'</td><td class="lname">'+esc(p.name)+(p.name===mine?' <i>you</i>':'')+'</td><td class="w">'+p.wins+'</td><td class="l">'+p.losses+'</td>'+diffCell(p)+'</tr>').join("")+'</tbody></table>'
+    :'<p class="hint">No games finished yet.</p>')+'</div>';
+}
+function meGames(){
+  const log=(state.log||[]).map((g,i)=>({g,i})), my=log.filter(({g})=>[...g.w,...g.l].some(x=>x.id===me.pid)), list=meUi.all?log:my;
+  const b=(on,k,x)=>'<button type="button" aria-pressed="'+on+'" class="'+(on?"on":"")+'" data-me="'+k+'">'+x+'</button>';
+  return '<div class="sess-block"><h3>🎾 Games tonight</h3><div class="me-tabs">'+b(!meUi.all,"games:my","My games ("+my.length+")")+b(meUi.all,"games:all","All games ("+log.length+")")+'</div>'
+    +(list.slice().reverse().map(({g,i})=>glRow(g,i,"")).join("")||'<p class="hint" style="margin-top:12px">'+(log.length?"You have not finished a game yet.":"No games finished yet.")+'</p>')+'</div>';
+}
+/* ---- the checked-in page ----
+   Drawn in parts, and a part is only replaced when it really changed, so a poll never restarts an animation. */
+const PADDLE='<svg viewBox="0 0 44 78" aria-hidden="true"><path d="M8 2h28a7 7 0 0 1 7 7v26c0 9-6 14-13 17l-2 4H16l-2-4C7 49 1 44 1 35V9a7 7 0 0 1 7-7z" fill="currentColor"/><rect x="17" y="56" width="10" height="21" rx="4" fill="#2a2118"/></svg>';
+const ME_NAV=[["home","My game",'<path d="M7 2h10a3 3 0 0 1 3 3v6c0 3-2 5-5 6v5H9v-5c-3-1-5-3-5-6V5a3 3 0 0 1 3-3z"/>'],["courts","Courts",'<path d="M2 5h20v14H2zM12 3v18M7 5v14M17 5v14"/>'],["stand","Standings",'<path d="M9 21V4h6v17M9 10H3v11h18v-7h-6"/>'],["games","Games",'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']];
+function mePatch(id,html){
+  const el=$(id), key=html.replace(/(data-(?:timer|wait)="\d*"[^>]*>)[^<]*/g,"$1"); if(!el || el._key===key) return false;   // running clocks are not a change
+  el._key=key; el.innerHTML=html; return true;
+}
+function meAgain(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function meInit(id){ return esc((nm(id).trim()[0]||"?").toUpperCase()); }
+/* The player's side is always on the left. */
+function meSides(ids){ const k=ids.indexOf(me.pid), a=k<2?ids.slice(0,2):ids.slice(2), b=k<2?ids.slice(2):ids.slice(0,2); return {mate:a.find(x=>x!==me.pid), foes:b}; }
+function meCourt(ids, mode){
+  const {mate,foes}=meSides(ids), at=(id,x,y,c)=>'<div class="mc-p '+c+'" style="left:'+x+'%;top:'+y+'%"><i>'+meInit(id)+'</i><span>'+(id===me.pid?"You":esc(nm(id)))+'</span></div>';
+  return '<div class="mc'+(mode==="maybe"?" maybe":"")+'" role="img" aria-label="'+esc("You and "+nm(mate)+" against "+foes.map(nm).join(" and "))+'"><svg viewBox="0 0 440 210" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="436" height="206" rx="6" fill="rgba(0,0,0,.14)"/><rect x="150" y="2" width="140" height="206" fill="rgba(251,247,239,.09)"/><g fill="none" stroke="#fbf7ef" stroke-opacity=".6" stroke-width="2"><rect x="2" y="2" width="436" height="206" rx="6"/><path d="M150 2v206M290 2v206M2 105h148M290 105h148"/></g><path d="M220 0v210" stroke="#fbf7ef" stroke-width="4" stroke-dasharray="3 3"/></svg>'
+    +at(me.pid,17,26,"you")+at(mate,17,74,"")+at(foes[0],83,26,"b")+at(foes[1],83,74,"b")+(mode==="live"?'<div class="mc-ball"></div>':'')+'</div>'+(mode==="live"?"":'<p class="mc-tag">'+(mode==="set"?"🔒 Your match is set":"Likely match. It can still change")+'</p>');
+}
+let meWasPos=0;
+function meRack(pos){
+  const q=state.queue, from=pos<5?0:pos-4, d=meWasPos>pos&&pos>0?Math.min(3,meWasPos-pos):0; let h="";
+  for(let i=from;i<from+7;i++){ const id=q[i]; h+='<div class="pd1'+(id===me.pid?" you":id?"":" no")+'">'+PADDLE+'<em>'+(id===me.pid?"You":id?meInit(id):"")+'</em></div>'; }
+  return '<div class="rack" role="img" aria-label="You are number '+(pos+1)+' of '+q.length+' in line"><div class="rack-row'+(d?" step":"")+'" style="--d:'+d+'">'+h+'</div><div class="rack-bar"></div><div class="rack-cap"><span>← '+(from?from+" more in front":"Front of the line")+'</span></div></div>';
+}
+function meNight(){
+  const p=P(me.pid), my=(state.log||[]).filter(g=>[...g.w,...g.l].some(x=>x.id===me.pid)); if(!my.length) return "";
+  const list=standings(), i=list.findIndex(x=>x.name===p.name), place=i<0?"":placeList(list)[i].rank, wins={};
+  my.forEach(g=>{ if(g.w.some(x=>x.id===me.pid)) g.w.forEach(x=>{ if(x.id!==me.pid) wins[x.id]=(wins[x.id]||0)+1; }); });
+  const best=Object.keys(wins).filter(id=>nightRec(id)).sort((a,b)=>wins[b]-wins[a])[0];
+  return '<div class="mn"><div class="mn-pl">'+(place?"#"+place:"–")+'</div><div class="mn-f" aria-label="Your last games, latest first">'+my.slice(-7).reverse().map(g=>g.w.some(x=>x.id===me.pid)?'<i class="w">W</i>':'<i>L</i>').join("")+'</div><small>'
+    +'in the standings, out of '+list.length+(best&&wins[best]>1?' · best partner: '+esc(nightRec(best).name)+', '+wins[best]+' wins':'')+'</small></div>';
+}
+function meStatus(go,err){
+  const id=me.pid, p=P(id), w=selfWhere(id), off=!p.in, pos=state.queue.indexOf(id), c=w.k==="court"?w.c:w.open;
+  let s=w.k, big="", sub="", art="", mini="";
+  if(w.k==="court"){ s="live"; big=cname(c); mini="You're on "+big; sub=off?"Finish this game, then you are "+(p.benched?"on a break.":"checked out."):c.started?'Playing for <b data-timer="'+c.started+'">'+fmt(Date.now()-c.started)+'</b>':""; art=w.ids?meCourt(w.ids,"live"):""; }
+  else if(w.k==="bench"){ big="Taking a breather"; mini="On a break"; sub="Your waiting time is paused. Tap I'm back when you are ready to play."; art='<div class="mug"><u></u><u></u><u></u><svg viewBox="0 0 96 58" aria-hidden="true"><path d="M12 6h58v26a20 20 0 0 1-20 20H32a20 20 0 0 1-20-20z" fill="#fbf7ef"/><path d="M70 14h6a10 10 0 0 1 0 20h-7" fill="none" stroke="#fbf7ef" stroke-width="6"/><path d="M18 6h46v7H18z" fill="#3a2413"/></svg></div>'; }
+  else if(w.k==="out"){ big="See you next time"; mini="Checked out"; sub="Thanks for playing! Changed your mind? You can check in again."; art='<div class="bye-pad">'+PADDLE+'<u></u></div>'; }
+  else if(w.k==="wait"){ big="You're in the queue"; mini="Number "+(pos+1)+" in line"; sub="Your match shows here once there is a group for you."; art=meRack(pos); }
+  else if(w.open){ s="ready"; big="Go to "+cname(c); mini=big; sub="You're up. Your game starts there next."; art=meCourt(w.ids,"set"); }
+  else{ const e=selfEta(w.gi); s="next"; big=w.gi===0?"You're next!":w.gi===1?"One game before yours":w.gi+" games before yours"; mini=w.gi===0?"You're next":big;
+    sub="Your turn: <b>"+(e===null?"not sure yet":selfEtaText(e))+"</b> (estimate)"; art=meCourt(w.ids,w.fixed?"set":"maybe"); }
+  const tab=meUi.tab, home=tab==="home", hero=$("meHero"), key=s+(c?c.id:"")+(home?"":"-");
+  hero.hidden=!home; hero.dataset.s=s; hero.style.display=home?"":"none";
+  mePatch("mhTxt",'<div class="mh-who"><span>'+esc(p.name)+(p.level?' · '+lvlName(p.level):'')+'</span>'+(s==="live"?'<span class="mh-live">Live</span>':'')+'</div><h2>'+esc(big)+'</h2>'+(sub?'<p>'+sub+'</p>':''));
+  mePatch("mhArt",art); meWasPos=pos;
+  mePatch("mhStats",'<div><b>'+(pos>=0?(pos+1)+' of '+state.queue.length:"–")+'</b><span>In line</span></div><div><b'+(pos>=0?' data-wait="'+waitSince(id)+'"':'')+'>'+(pos>=0?fmtWait(Date.now()-waitSince(id)):"–")+'</b><span>Waited</span></div><div><b>'+p.wins+'–'+p.losses+'</b><span>Won–lost</span></div>');
+  if(hero._k!==key){ hero._k=key; if(home) meAgain(hero,"in"); }
+  const m=$("meMini"); m.hidden=home; m.dataset.s=s; mePatch("meMini",esc(mini)+'<span>My game ›</span>');
+  mePatch("meErr",err);
+  const acts=me.req?'<div><p class="me-dim">One moment…</p><p class="me-dim" id="meSlow"></p></div>'
+    : p.in ? (meCanAsk()?go("gopen","🎯 Set up a game",s==="ready"||s==="live"?"alt":""):"")+meNight()+'<div class="me-acts">'+go("bench","☕ Take a break","alt")+go("out","Check out","alt")+'</div>'
+    : (p.benched ? go("back","I'm back") : go("again","Check in again"))+meNight()+(p.benched?go("out","Check out","alt"):"");
+  const main=$("meMain");
+  if(mePatch("meMain", home ? meGameCard()+acts+'<button type="button" class="me-link" data-me="notme">Not '+esc(p.name)+'?</button>' : tab==="stand" ? meStand() : tab==="games" ? meGames() : liveQueueBlock()))
+    main.querySelectorAll("[data-lvname]").forEach(x=>x.classList.toggle("mine",x.dataset.lvname===p.name.toLowerCase()));
+  if(main._tab!==tab){ main._tab=tab; meAgain(main,"in"); }
+  document.querySelectorAll("#meNav button").forEach(b=>{ const on=b.dataset.me==="tab:"+tab; b.classList.toggle("on",on); b.setAttribute("aria-current",on?"page":"false"); });
+  meWatch(pos);
+}
+/* ---- the big moments: checked in, called to a court, game over. A tap closes them. ---- */
+let mePend=null;
+function meMoment(m){
+  if(document.hidden){ mePend=Object.assign({at:Date.now()},m); return; }          // phone in a pocket: shown when it is looked at
+  document.querySelectorAll(".mm").forEach(x=>x.remove());
+  const el=document.createElement("div"); el.className="mm "+(m.cls||""); el.setAttribute("role","status");
+  let balls=""; for(let i=0;i<(m.balls||0);i++){ const a=i/m.balls*6.283+Math.random()*.4, r=38+Math.random()*34; balls+='<i class="mm-b" style="--x:'+Math.round(Math.cos(a)*r)+'vmin;--y:'+Math.round(Math.sin(a)*r*1.3)+'vmin;--z:'+Math.round(9+Math.random()*17)+'px;--w:'+(.12+Math.random()*.25).toFixed(2)+'s;--c:'+["#dcef4a","#fbf7ef","#e3a67b"][i%3]+'"></i>'; }
+  el.innerHTML=balls+'<h2>'+esc(m.big)+'</h2>'+(m.score?'<strong>'+esc(m.score)+'</strong>':'')+'<p>'+esc(m.sub||"")+'</p><small>Tap to close</small>';
+  const close=()=>{ el.classList.add("bye"); setTimeout(()=>el.remove(),320); }; el.addEventListener("click",close);
+  document.body.appendChild(el); setTimeout(close,m.ms||4200);
+}
+document.addEventListener("visibilitychange",()=>{ const m=mePend; if(document.hidden||!m) return; mePend=null; if(meMode && Date.now()-m.at<3*60000) meMoment(m); });
+function meWatch(pos){
+  const my=(state.log||[]).filter(g=>[...g.w,...g.l].some(x=>x.id===me.pid)), was=meUi.seen; meUi.seen={pid:me.pid,n:my.length};
+  if(meUi.hello){ meUi.hello=false; meMoment({big:"You're in!",sub:pos>=0?"Number "+(pos+1)+" in line. We'll show you when it's your turn.":"See you on court.",balls:16,ms:3000}); }
+  if(was && was.pid===me.pid && my.length===was.n+1){
+    const g=my[my.length-1], won=g.w.some(x=>x.id===me.pid), mate=(won?g.w:g.l).find(x=>x.id!==me.pid), sc=Number.isInteger(g.ws)&&Number.isInteger(g.ls)?(won?g.ws+"–"+g.ls:g.ls+"–"+g.ws):"";
+    meMoment({cls:won?"":"lose",big:won?"You won!":"Good game",score:sc,sub:won?"Nice one, you and "+(mate?mate.name:"your partner")+".":"Shake it off. The next one is yours.",balls:won?34:0});
+  }
 }
 /* Once a second: say so when the organizer's device is slow to answer, and buzz when this player's court comes up. */
 function meTick(){
   if(!meMode) return;
   const s=$("meSlow"); if(s && me && me.req) s.textContent=Date.now()-me.req.at>25000?"This is taking longer than usual. Please tell the organizer.":"";
   const p=meHere()&&me.pid&&P(me.pid), c=p&&state.courts.find(x=>x.seats.includes(me.pid)), k=c?c.id+":"+c.started:"";
-  if(k!==meWasCourt){ meWasCourt=k; document.title=c?"🎾 "+cname(c)+" — you're up":"Rolling Peak"; if(c && navigator.vibrate) try{ navigator.vibrate([300,150,300]); }catch(e){} }
+  if(k!==meWasCourt){ meWasCourt=k; document.title=c?"🎾 "+cname(c)+" — you're up":"Rolling Peak"; if(c && navigator.vibrate) try{ navigator.vibrate([300,150,300]); }catch(e){}
+    if(c && c.seats.every(x=>x) && Date.now()-(c.started||0)<90000){ const t=meSides(c.seats); meMoment({big:cname(c),sub:"You and "+nm(t.mate)+" against "+t.foes.map(nm).join(" and ")+". Have fun!",balls:20,ms:5000}); } }
 }
 async function meAct(a){
   const [k,v]=a.split(":");
@@ -5242,6 +5400,7 @@ async function meAct(a){
     if((k==="sendnew"&&!meUi.name)||!meUi.level){ meUi.err=k==="sendnew"&&!meUi.name?"Type your name.":"Pick a category."; meUi.screen=""; renderMe(); return; }
     k==="in" ? meSend("in",{pid:meUi.pid,level:meUi.level}) : meSend("new",{name:meUi.name,level:meUi.level});
   }
+  else if(k==="tab"||k==="games"){ if(k==="tab"){ meUi.tab=v; $("meView").scrollTop=0; } else meUi.all=v==="all"; renderMe(); }
   else if(k==="gopen"){ meUi.pick=[]; meUi.gq=""; meUi.err=""; renderMe(); }
   else if(k==="gback"){ meUi.pick=null; meUi.err=""; renderMe(); }
   else if(k==="gp"){ if(!meUi.pick) return; meUi.pick=meUi.pick.includes(v)?meUi.pick.filter(x=>x!==v):meUi.pick.length<3?meUi.pick.concat(v):meUi.pick; renderMe(); }
