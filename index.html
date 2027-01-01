@@ -74,7 +74,7 @@ window.addEventListener("error",function(e){
   .btn-sm{padding:7px 11px;font-size:.8rem;border-radius:10px}
 
   .wrap{
-    --side-w: clamp(300px,28vw,420px);
+    --side-w: clamp(330px,28vw,420px);
     --queue-w: 300px;
     --list-h: min(440px,50vh);          /* how tall the queue list gets before it scrolls; the leaderboard follows it */
     --gap: clamp(16px,2vw,28px);
@@ -326,7 +326,9 @@ window.addEventListener("error",function(e){
   /* Never set display:flex on <details> — Chrome collapses its height and the next card overlaps */
   .roster{max-height:min(360px,42vh);overflow:auto;padding:8px}
   .rrow{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);margin-bottom:6px;flex-wrap:wrap}
-  .rname{font-weight:700;font-size:.95rem;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .rname{font-weight:700;font-size:.95rem;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}   /* the time, pair and court tags drop below the name instead of squeezing it out */
+  .rname > *{max-width:100%;box-sizing:border-box}
+  .rname .pairm{overflow:hidden;text-overflow:ellipsis}
   .rname .rnametext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rnametext,.cname{cursor:pointer;border-radius:6px;padding:1px 4px;margin:-1px -4px} .rnametext:hover,.cname:hover{background:var(--line)}
   .rstat{display:flex;gap:7px;font-size:.68rem;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
@@ -1432,7 +1434,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2026-12-31e";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2027-01-01a";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -4386,12 +4388,13 @@ function render(){
 }
 function toast(m){const t=$("toast");t.textContent=m;t.className="toast show";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2400);}
 function applyTheme(){ document.body.classList.toggle("light", state.theme==="light"); const b=$("themeBtn"); if(b) b.textContent=state.theme==="light"?"☀️ Light":"🌙 Dark"; }
+const SIDE_MIN=330;   // the roster never gets narrower than this: below it the buttons push the player's name out
 function applyLayout(){
   const wrap=document.querySelector(".wrap");
   const low=document.querySelector(".lowgrid");
   const L=state.layout||{};
   if(wrap){
-    if(L.sideW) wrap.style.setProperty("--side-w", Math.round(L.sideW)+"px");
+    if(L.sideW) wrap.style.setProperty("--side-w", Math.max(SIDE_MIN,Math.round(L.sideW))+"px");
     else wrap.style.removeProperty("--side-w");
   }
   if(low){
@@ -4410,7 +4413,7 @@ function initResizers(){
       state.layout=state.layout||{};
       if(kind==="side"){
         let w=Math.round(startW-dx);
-        w=Math.max(260, Math.min(Math.floor(window.innerWidth*0.5), Math.min(720,w)));
+        w=Math.max(SIDE_MIN, Math.min(Math.floor(window.innerWidth*0.5), Math.min(720,w)));
         state.layout.sideW=w;
       }else{
         let w=Math.round(startW+dx);
@@ -4432,7 +4435,7 @@ function initResizers(){
       startX=e.clientX;
       if(kind==="side"){
         const side=document.querySelector(".side");
-        startW=(state.layout&&state.layout.sideW)||(side?side.getBoundingClientRect().width:360);
+        startW=side?side.getBoundingClientRect().width:360;
       }else{
         const q=document.querySelector(".queue-pane");
         startW=(state.layout&&state.layout.queueW)||(q?q.getBoundingClientRect().width:300);
