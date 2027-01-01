@@ -340,6 +340,7 @@ window.addEventListener("error",function(e){
   .pill.sel.int{background:var(--int-soft);border-color:var(--int);color:var(--int)}
   .pill.sel.hi{background:var(--hi-soft);border-color:var(--hi);color:var(--hi)}
   .pill.sel.adv{background:var(--adv-soft);border-color:var(--adv);color:var(--adv)}
+  button.pill.bench{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;flex:none}
   .pill.sel.bench{background:#2a2f36;border-color:#3a4652;color:var(--txt)}
   .pill.chk{border-color:var(--accent);color:var(--accent);flex:none}
   .pill.chk.sel{background:var(--int-soft);border-color:var(--int);color:var(--int)}
@@ -1080,8 +1081,8 @@ window.addEventListener("error",function(e){
   <div class="brand" id="brandMark"><img src="mark.svg" alt="" class="brandlogo"><div>Rolling Peak<small>Your queue · you control the order</small></div></div>
   <div class="spacer"></div>
   <div class="app-nav">
-    <button type="button" class="navlink" id="navHomeBtn">Club home</button>
-    <button type="button" class="navlink" id="navHistoryBtn">History</button>
+    <button type="button" class="navlink" id="navHomeBtn" hidden>Club home</button>
+    <button type="button" class="navlink" id="navHistoryBtn" hidden>History</button>
     <span class="admin-badge">Admin</span>
     <button type="button" class="btn-ghost btn-sm" id="navAdminBtn" title="Login as admin">Admin login</button>
     <button type="button" class="btn-ghost btn-sm admin-only" id="adminLockBtn" title="Lock admin on this device">Log out</button>
@@ -1097,7 +1098,7 @@ window.addEventListener("error",function(e){
   <!-- BAR: open play controls, across the full width -->
   <div class="toolbar">
     <button class="btn-accent btn-sm admin-only" id="opBtn">▶ Start open play</button>
-    <button class="btn btn-sm admin-only" id="tvOpenBtn" title="Open TV mode in its own window. Drag it to the TV, then click it once for full screen and sound.">📺 TV</button>
+    <button class="btn btn-sm admin-only" id="tvOpenBtn" hidden title="Open TV mode in its own window. Drag it to the TV, then click it once for full screen and sound.">📺 TV</button>
     <button class="btn btn-sm admin-only" id="selfBtn" title="The QR code players scan to check themselves in" hidden>📱 Check-in QR</button>
     <span id="opStatus" class="hint" style="font-weight:700"></span>
     <button class="btn btn-sm admin-only" id="addCourt">+ Court</button>
@@ -1434,7 +1435,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2027-01-01a";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2027-01-01b";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -4066,6 +4067,8 @@ function renderQueue(){
   }
   $("queue").innerHTML=html;
 }
+/* A chair instead of the word, so the name beside it gets the room. Drawn here because older computers have no chair emoji. */
+const BENCH_ICON='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.5V14.5M4 8.5H12V14.5M4 11.5H12"/></svg>';
 function renderRoster(){
   const el=$("roster");
   let ids=Object.keys(state.players);
@@ -4107,7 +4110,7 @@ function renderRoster(){
     // Bench is availability, not a category: it shows beside the category, and with categories hidden too.
     const onBench=`<span class="pill bench sel">Bench</span>`;
     const benchEl = editTiers
-      ? `<button class="pill bench ${p.benched?'sel':''}" data-bench="${id}" title="${p.benched?'On the bench — Check in puts them back in the queue':'Take a break — they leave the queue and keep their category'}">Bench</button>`
+      ? `<button class="pill bench ${p.benched?'sel':''}" data-bench="${id}" title="${p.benched?'On the bench — Check in puts them back in the queue':'Bench — take a break: they leave the queue and keep their category'}" aria-label="Bench" aria-pressed="${!!p.benched}">${BENCH_ICON}</button>`
       : (showCats()
           ? (p.level ? `<span class="pill ${lvlCls(p.level)} sel">${lvlShort(p.level)}</span>` : "")+(p.benched||!p.level ? onBench : "")
           : (p.benched||!p.level ? onBench : ""));
