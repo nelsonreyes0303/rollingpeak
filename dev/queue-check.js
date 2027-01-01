@@ -587,7 +587,9 @@ window.__qcChalSign=function(){
     undoStack.length=0; chalSign("P7","P8"); ok(chalSigned().length===1 && (has("P7")||on.includes("P7")), "pairs can still be signed up early after it has started"); undo(); ok(!chalSigned().length, "Undo takes a sign-up back");
     chalSign("P7","P8"); chalUnsign("P7|P8"); ok(!chalSigned().length, "and so does the ✕");
     if(on.some(x=>["P1","P2","P3","P5","P6"].includes(x))) finishGame(state.courts[0],"A",null);
-    chalStart(); finishGame(c3(),"A",null);
+    chalStart(); const start=c=>{ askScore(c,"A"); const v=$("scoreWin").value; $("scoreLose").value="4"; closeScore("save"); return v; };
+    ok(start(c3())==="7" && start(state.courts[0].seats.some(Boolean)?state.courts[0]:{id:"c1",seats:c3().seats})==="11" && start(c3())==="7", "the score starts at 7 points on the challenge court and stays at 11 on the others");
+    finishGame(c3(),"A",null);
     ok(shown("chalAsk") && $("chalAskT").textContent.startsWith("P5 & P6") && qcLine()==="P1+P2 P3+P4 P5+P6", "after a game it asks about the losing pair, who are already at the bottom of the line");
     closeChalAsk(false); ok(!shown("chalAsk") && qcLine()==="P1+P2 P3+P4 P5+P6", "stay: nothing else changes");
     chalStart(); finishGame(c3(),"B",null); closeChalAsk(true);

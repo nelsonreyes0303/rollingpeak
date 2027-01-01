@@ -1369,7 +1369,7 @@ window.addEventListener("error",function(e){
         <div class="sc-team"><div class="sc-hd">Losers</div><div class="sc-names" id="scoreLoseNames"></div><input id="scoreLose" type="number" inputmode="numeric" min="0" max="99" aria-label="Losers' points"></div>
       </div>
       <p class="ge-err" id="scoreErr"></p>
-      <p class="hint">Points as played, e.g. 11 – 7. Reclub and DUPR need them. If nobody kept score, save without one and add it later from the game log.</p>
+      <p class="hint"><span id="scoreEg">Points as played, e.g. 11 – 7.</span> Reclub and DUPR need them. If nobody kept score, save without one and add it later from the game log.</p>
     </div>
     <div class="modalfoot">
       <button class="btn-ghost btn-sm" id="scoreCancel">Cancel</button>
@@ -1461,7 +1461,7 @@ window.addEventListener("error",function(e){
 const KEY="rp_queue_v4";
 let state=migrate(load())||fresh();
 /* ---------- admin PIN + photos ---------- */
-const APP_BUILD="rp-2027-01-01c";                              // hover the header logo to check which copy the browser loaded
+const APP_BUILD="rp-2027-01-01d";                              // hover the header logo to check which copy the browser loaded
 const PIN_KEY="rp_admin_pin_v1";
 const ADMIN_OK="rp_admin_ok";
 let pinMode="unlock";
@@ -2742,7 +2742,7 @@ function startCourt(c){
    recorded game or an Undo always leaves the race right, and a pair that leaves and comes back keeps its wins.
    Pairs can sign up before it starts, even before they arrive (signups). Signing up changes nothing for them yet: they
    keep playing from the normal queue, and join the challenge line once it has started and both are checked in. */
-const CHAL_GOAL=7;
+const CHAL_GOAL=7, CHAL_PTS=7;   // wins to take the race, and points to win one challenge game
 function chalFresh(courtId){ return {courtId:courtId||null, round:1, seq:1, teams:[], line:[], holder:null, signups:[]}; }
 function chal(){ const c=state.chal; if(!c||typeof c!=="object"||!Array.isArray(c.teams)||!Array.isArray(c.line)) state.chal=chalFresh(); if(!Array.isArray(state.chal.signups)) state.chal.signups=[]; return state.chal; }
 function isChal(c){ return !!c && chal().courtId===c.id; }
@@ -2951,7 +2951,7 @@ function chalLive(){
    small score prompt: the winners' points default to the last total used tonight, the cursor sits on the losers'
    box, Enter saves. "Save without score" keeps the old one-tap flow for nights nobody keeps score; the game log
    then flags the game so the admin can fill the score in later from the fix-a-game dialog. */
-let scoreResolve=null, lastWinPts=11;
+let scoreResolve=null, lastWinPts=11, scoreChal=false;   // challenge games always start at CHAL_PTS and don't change what the other courts start at
 function scoreText(g){ return (g && Number.isInteger(g.ws) && Number.isInteger(g.ls)) ? g.ws+"–"+g.ls : ""; }
 function parsePts(v){ const s=String(v==null?"":v).trim(); if(s==="") return null; return /^\d{1,2}$/.test(s) ? +s : NaN; }
 /* Both blank = no score. Returns {ws,ls}, null for no score, or a string saying what is wrong. */
@@ -2967,7 +2967,7 @@ function askScore(c,winTeam){
   const s=c.seats, win=winTeam==="A"?[s[0],s[1]]:[s[2],s[3]], lose=winTeam==="A"?[s[2],s[3]]:[s[0],s[1]];
   $("scoreWinNames").innerHTML=win.map(id=>esc(nm(id))).join("<br>");
   $("scoreLoseNames").innerHTML=lose.map(id=>esc(nm(id))).join("<br>");
-  $("scoreWin").value=String(lastWinPts); $("scoreLose").value=""; $("scoreErr").textContent="";
+  scoreChal=isChal(c); $("scoreWin").value=String(scoreChal?CHAL_PTS:lastWinPts); $("scoreEg").textContent=scoreChal?"Challenge games are played to "+CHAL_PTS+" points, e.g. "+CHAL_PTS+" – 4.":"Points as played, e.g. 11 – 7."; $("scoreLose").value=""; $("scoreErr").textContent="";
   $("scoreTitle").textContent=c.dupr?"Final score · DUPR game":"Final score";
   $("scoreSkip").hidden=!!c.dupr;                                       // a DUPR game cannot go in without its score
   $("scoreModal").classList.remove("hidden");
@@ -2980,7 +2980,7 @@ function closeScore(how){
     const r=checkScore($("scoreWin").value,$("scoreLose").value);
     if(r===null){ $("scoreErr").textContent="Type the final score, or use “Save without score”."; return; }
     if(typeof r==="string"){ $("scoreErr").textContent=r; return; }
-    lastWinPts=r.ws;
+    if(!scoreChal) lastWinPts=r.ws;
     $("scoreModal").classList.add("hidden"); const f=scoreResolve; scoreResolve=null; if(f) f(r); return;
   }
   $("scoreModal").classList.add("hidden"); const f=scoreResolve; scoreResolve=null; if(f) f(how==="skip"?"skip":null);
