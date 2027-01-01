@@ -513,3 +513,126 @@ window.__qcRemoved=function(){
     ok(n===1 && standings().reduce((a,p)=>a+p.games,0)===4*n, "the standings add up to the game log");
   });
 };
+/* The challenge court: pairs wait in their own line, winners stay, losers go to the back, first to 7 total wins is the
+   champion. Wins come from the game log, so a fixed game or an Undo changes them. */
+function qcChalScene(steps){
+  return qcScene((add,T)=>{
+    state.courts=[1,2,3].map(i=>({id:"c"+i,seats:[null,null,null,null],started:null}));
+    for(let i=1;i<=8;i++) add("P"+i,i%2?"H":"N");
+    for(let i=1;i<=12;i++) add("W"+i,"L");
+    state.queue=Object.keys(state.players); state.session={active:true,startedAt:T.now-10*60000,name:"challenge",id:T.now};
+  },steps);
+}
+const qcLine=()=>chal().line.map(t=>chalById(t).ids.join("+")).join(" ");
+/* Names of players who are in no place or in two, or who have left but are still in a line. */
+const qcWhere=()=>{ const n={}; const put=id=>{ if(id) n[id]=(n[id]||0)+1; }; state.queue.forEach(put); chal().line.forEach(t=>chalById(t).ids.forEach(put)); state.courts.forEach(c=>c.seats.forEach(put));
+  return Object.values(state.players).filter(p=>inPlay(p.id) ? !(n[p.id]===1 || (n[p.id]===2 && chalTeam(p.id) && state.courts.some(c=>!isChal(c)&&c.seats.includes(p.id)))) : (n[p.id]||0)>0 && !onCourt(p.id)).map(p=>p.name); };
+window.__qcChal=function(){
+  const conf=window.confirm; window.confirm=()=>true;
+  try{ return qcChalScene((ok,T)=>{
+    const c=state.courts[2], pinned=pinnedGroups();
+    chalMake("c3");
+    ok(isChal(c) && pinned===2 && pinnedGroups()===1, "the challenge court is not counted as a court of the normal queue");
+    chalJoin("P1","P2"); chalJoin("P3","P4"); chalJoin("P5","P6");
+    ok(qcLine()==="P1+P2 P3+P4 P5+P6" && !state.queue.some(x=>["P1","P2","P3","P4","P5","P6"].includes(x)), "pairs join the challenge line in order and leave the normal queue");
+    ok(!chalJoin("P1","P7") && !chalJoin("P7","P7"), "nobody can be in two pairs, or pair with themselves");
+    startCourt(state.courts[0]);
+    ok(state.courts[0].seats.every(x=>x && !chalTeam(x)), "a normal court only takes players from the normal queue");
+    chalStart();
+    ok(c.seats.join()==="P1,P2,P3,P4" && qcLine()==="P5+P6", "the first two pairs go on");
+    const q=state.queue.slice().sort().join();
+    finishGame(c,"A",{ws:11,ls:5});
+    ok(qcLine()==="P1+P2 P5+P6 P3+P4" && chalWins(["P1","P2"])===1, "winners stay on, losers go to the back of the challenge line");
+    ok(state.queue.slice().sort().join()===q, "the normal queue is not touched by a challenge game");
+    chalStart(); ok(c.seats.join()==="P1,P2,P5,P6", "the next pair steps in"); finishGame(c,"B",null);
+    ok(qcLine()==="P5+P6 P3+P4 P1+P2" && chalWins(["P1","P2"])===1 && chalWins(["P5","P6"])===1, "a loss sends a pair to the back but keeps its wins");
+    undo(); ok(chalWins(["P5","P6"])===0 && state.courts[2].seats.join()==="P1,P2,P5,P6", "Undo takes the win back and puts the game back on");
+    const c3=()=>state.courts[2]; finishGame(c3(),"B",null);
+    chalStart(); clearCourt(c3()); ok(qcLine()==="P5+P6 P3+P4 P1+P2", "a cancelled game puts both pairs back at the front, no result");
+    const g=state.log[state.log.length-1], w=g.w; g.w=g.l; g.l=w;
+    ok(chalWins(["P1","P2"])===2 && chalWins(["P5","P6"])===0, "fixing the winner of a recorded game corrects the race"); g.l=g.w; g.w=w;
+    moveGame("c1","c3"); ok(c3().seats.every(x=>!x) && state.courts[0].seats.every(Boolean), "a normal game cannot be moved onto the challenge court");
+    checkOut("P3"); ok(!chalTeam("P4") && state.queue.includes("P4") && !state.queue.includes("P3") && qcLine()==="P5+P6 P1+P2", "someone checks out: the pair is off the line and the partner is back in the normal queue");
+    const onC=state.courts[0].seats.slice(0,2); chalJoin(onC[0],onC[1]);
+    ok(chal().line.length===3 && !chalNext().some(t=>t.ids.includes(onC[0])), "a pair still in a normal game waits its turn until they are off");
+    finishGame(state.courts[0],"A",null); ok(!onC.some(x=>state.queue.includes(x)), "when that game ends they wait in the challenge line, not the normal queue");
+    chalStart(); benchPlayer("P1"); finishGame(c3(),"A",null);
+    ok(!chalTeam("P2") && state.queue.includes("P2") && !state.queue.includes("P1"), "a player benched mid-game: the pair is broken up when the game ends");
+    let k=0; while(!chalChamp() && k++<20){ chalStart(); const s=c3().seats; finishGame(c3(), s[0]==="P5"?"A":"B", null); }
+    ok(chalWins(["P5","P6"])===CHAL_GOAL && CHAL_GOAL===7 && chalChamp().ids.join()==="P5,P6", "the 7th win makes the champions");
+    chalStart(); ok(c3().seats.every(x=>!x), "no more games once there is a champion");
+    renderCourts(); ok(document.querySelector("#courts .chalchamp").textContent.includes("P5 & P6"), "the court shows the champions");
+    chalRace(); ok(!chalChamp() && chalWins(["P5","P6"])===0 && qcLine().endsWith("P5+P6") && chalChampions(state.log).length===1, "a new race starts at 0, champions at the back, and the first title stays on record");
+    chalStart(); ok(!chalStop() && isChal(c3()), "the challenge cannot be ended during a game"); clearCourt(c3());
+    chalStop(); ok(!chalCourt() && !chal().teams.length && ["P5","P6"].every(x=>state.queue.includes(x)), "ending it sends every pair back to the normal queue");
+    ok(qcWhere().length===0, "nobody is lost or doubled ("+qcWhere().join()+")");
+  }); } finally{ window.confirm=conf; }
+};
+/* Signing up before the challenge starts, and the losing pair's choice after each game. */
+window.__qcChalSign=function(){
+  const conf=window.confirm; window.confirm=()=>true;
+  try{ return qcChalScene((ok,T)=>{
+    const c3=()=>state.courts[2], has=x=>state.queue.includes(x), shown=id=>!document.getElementById(id).classList.contains("hidden");
+    checkOut("P4"); checkOut("P8");
+    const q=state.queue.join();
+    ok(chalSign("P1","P2") && chalSign("P3","P4") && chalSign("P5","P6") && chalSigned().length===3, "pairs sign up before there is a challenge court, even with someone not checked in");
+    ok(state.queue.join()===q && !chalTeam("P1"), "signing up leaves the normal queue as it was");
+    ok(!chalSign("P1","P7") && !chalSign("P7","P7"), "nobody can sign up twice, or with themselves");
+    openChal(); ok($("chalSigned").querySelectorAll(".chalrow").length===3 && $("chalSigned").textContent.includes("P4 not checked in yet") && !$("chalList").textContent.includes("P5"), "the window lists the pairs and who is missing");
+    startCourt(state.courts[0]); const on=state.courts[0].seats.slice(); ok(on.every(Boolean), "normal games go on meanwhile");
+    chalSel="c3"; chalAct("make");
+    ok(isChal(c3()) && qcLine()==="P1+P2 P5+P6" && !has("P1") && !has("P6"), "starting it lines up the pairs who are here, in sign-up order");
+    ok(chalSigned().length===1 && (has("P3")||on.includes("P3")), "a pair with someone missing waits on the list, and the one who is here keeps playing");
+    checkIn("P4"); ok(qcLine()==="P1+P2 P5+P6 P3+P4" && !has("P3") && !has("P4") && !chalSigned().length, "they join the line when the missing player checks in");
+    undoStack.length=0; chalSign("P7","P8"); ok(chalSigned().length===1 && (has("P7")||on.includes("P7")), "pairs can still be signed up early after it has started"); undo(); ok(!chalSigned().length, "Undo takes a sign-up back");
+    chalSign("P7","P8"); chalUnsign("P7|P8"); ok(!chalSigned().length, "and so does the ✕");
+    if(on.some(x=>["P1","P2","P3","P5","P6"].includes(x))) finishGame(state.courts[0],"A",null);
+    chalStart(); finishGame(c3(),"A",null);
+    ok(shown("chalAsk") && $("chalAskT").textContent.startsWith("P5 & P6") && qcLine()==="P1+P2 P3+P4 P5+P6", "after a game it asks about the losing pair, who are already at the bottom of the line");
+    closeChalAsk(false); ok(!shown("chalAsk") && qcLine()==="P1+P2 P3+P4 P5+P6", "stay: nothing else changes");
+    chalStart(); finishGame(c3(),"B",null); closeChalAsk(true);
+    ok(qcLine()==="P3+P4 P5+P6" && has("P1") && has("P2"), "back to normal: both are in the normal queue and off the challenge line");
+    undo(); ok(qcLine()==="P3+P4 P5+P6 P1+P2" && !has("P1") && chalWins(["P3","P4"])===1, "Undo reverses the choice, not the result");
+    chalLeave(chalTeam("P1").id); ok(chalSign("P1","P2") && chalWins(["P1","P2"])===1, "the same pair comes back with its wins");
+    for(let i=0;i<5;i++){ chalStart(); finishGame(c3(),"A",null); closeChalAsk(false); }
+    const med=Object.values(state.players).filter(p=>inPlay(p.id)&&!chalTeam(p.id)).map(p=>effGames(p.id)).sort((a,b)=>a-b), m=med[(med.length-1)>>1];
+    chalLeave(chalTeam("P3").id); ok(P("P3").games>=6 && effGames("P3")===Math.max(m,P("P3").games-chalGames("P3")), "back after "+P("P3").games+" games: placed as an average player in the normal queue");
+    ok(P("P3").pg<0 && P("P3").wins>=6, "their real games and wins are untouched");
+    chalSign("P3","P4"); let k=0; while(!chalChamp()&&k++<20){ chalStart(); const a=c3().seats[0]; finishGame(c3(),["P3","P4"].includes(a)?"A":"B",null); if(!chalChamp()) closeChalAsk(false); }
+    ok(chalChamp() && !shown("chalAsk"), "no question after the 7th win");
+    checkOut("P8"); chalSign("P7","P8"); state.chal=chalKeep(); ok(!chal().teams.length && chalSigned().length===4 && !chalWins(["X","Y"]), "a new night keeps the pairs signed up");
+    removePlayer("P8"); ok(chalSigned().length===3, "removing a player takes their pair off the list");
+    closeChal();
+  }); } finally{ window.confirm=conf; $("chalAsk").classList.add("hidden"); $("chalModal").classList.add("hidden"); }
+};
+/* 60 short nights of random taps on both kinds of court: after every one, everybody checked in is in exactly one place. */
+window.__qcChalRandom=function(){
+  const conf=window.confirm, draw=window.render; window.confirm=()=>true; window.render=()=>{};   /* not drawn: it is the places that are checked */ let r=7; const rnd=()=>{ r=(r*1103515245+12345)%2147483648; return r/2147483648; }, pick=a=>a[Math.floor(rnd()*a.length)];
+  const R=[]; let acts=0, champs=0, games=0, bad="";
+  try{ for(let n=0;n<60 && !bad;n++) R.push(...qcChalScene((ok,T)=>{
+    chalMake("c3"); const all=Object.keys(state.players);
+    for(let i=0;i<150 && !bad;i++){
+      T.now+=60000; const x=rnd(), c=pick(state.courts), full=c.seats.every(Boolean); let did="";
+      if(x<.55){ if(full){ did="finish"; if(isChal(c)) games++; const had=!!chalChamp(); finishGame(c,rnd()<.8?"A":"B",null); if(!had&&chalChamp()) champs++; } else { did="start"; startCourt(c); } }
+      else if(x<.68){ did="join"; chalJoin(pick(all),pick(all)); }
+      else if(x<.72){ did="sign up"; chalSign(pick(all),pick(all)); }
+      else if(x<.76){ did="leave"; const t=pick(chal().teams.length?chal().teams:[{}]); chalLeave(t.id); }
+      else if(x<.82){ did="out/bench"; const id=pick(all); rnd()<.5?checkOut(id):benchPlayer(id); }
+      else if(x<.90){ did="in"; checkIn(pick(all)); }
+      else if(x<.93){ did="cancel"; if(full) clearCourt(c); }
+      else if(x<.96){ did="undo"; undo(); }
+      else if(x<.962){ did="loser leaves"; closeChalAsk(true); }
+      else if(x<.966){ did="race"; chalRace(); }
+      else if(x<.97){ did="stop"; if(chalCourt()) chalStop(); else chalMake("c3"); }
+      else { did="swap"; const id=pick(state.queue); if(full&&id) doSwap({type:"queue",id},{type:"court",courtId:c.id,seat:0}); commit(); }
+      if(!chalCourt() && !state.courts[2].seats.some(Boolean)) chalMake("c3");
+      acts++; const w=qcWhere(); if(w.length) bad="night "+n+" step "+i+" after "+did+": "+w.join();
+      const ch=chal(); if(ch.teams.some(t=>ch.line.filter(l=>l===t.id).length+(chalPlaying(t)?1:0)!==1)) bad=bad||"night "+n+" step "+i+" after "+did+": a pair is in two places or none";
+      if(state.courts.some(k=>!isChal(k)&&k.seats.some(Boolean)&&!k.seats.every(Boolean))) bad=bad||"a half-empty court after "+did;
+    }
+  }).filter(l=>l.startsWith("FAIL")));
+  } finally{ window.confirm=conf; window.render=draw; }
+  R.push((bad?"FAIL ":"PASS ")+(bad||acts+" random actions, "+games+" challenge games, "+champs+" champions: everybody always in exactly one place"));
+  R.push((champs?"PASS ":"FAIL ")+"some races were won");
+  return R;
+};
